@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(awk:*)",
+      "mcp__memory__create_entities",
+      "Bash(dos2unix:*)",
+      "WebFetch(domain:47.121.179.246)",
+      "Bash(dir \"C:\\Users\\ddw27\\Music\\yolo_project_aliyun\\yolo_project_aliyun\" /b)",
+      "Bash(echo:*)",
+      "Bash(git init:*)",
+      "Bash(git remote add:*)",
+      "Bash(git branch:*)",
+      "Bash(source ~/.bashrc)",
+      "Bash(git config:*)",
+      "Bash(git add:*)",
+      "Bash(git reset:*)",
+      "Bash(.gitignore)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

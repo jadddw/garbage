@@ -1,0 +1,111 @@
+[
+  {
+    "id": "3325dccf-dab0-4b4f-afb3-53195debc173",
+    "timestamp": "2025-11-05 14:08:06",
+    "original_filename": "244deb4a2d78e025a29dd914a92fcba0.jpg",
+    "type": "image",
+    "result_file": "/results/c51edac7-2e37-4b28-8a5c-b1c099b7e6a0.jpg",
+    "detections": [
+      {
+        "class": "airplane",
+        "confidence": 0.5299583077430725,
+        "bbox": [
+          7.445727825164795,
+          99.42498779296875,
+          381.7665710449219,
+          286.70599365234375
+        ]
+      }
+    ],
+    "detection_count": 1
+  },
+  {
+    "id": "da4e99f9-0348-48d6-ab90-b7d17ae7afef",
+    "timestamp": "2025-11-05 14:07:44",
+    "original_filename": "244deb4a2d78e025a29dd914a92fcba0.jpg",
+    "type": "image",
+    "result_file": "/results/4bfccf9a-28ec-4f77-82e5-ca84ae3362a5.jpg",
+    "detections": [
+      {
+        "class": "airplane",
+        "confidence": 0.5299583077430725,
+        "bbox": [
+          7.445727825164795,
+          99.42498779296875,
+          381.7665710449219,
+          286.70599365234375
+        ]
+      }
+    ],
+    "detection_count": 1
+  },
+  {
+    "id": "101b5696-38a2-4c79-b080-81024ebc1d58",
+    "timestamp": "2025-11-05 12:45:25",
+    "original_filename": "244deb4a2d78e025a29dd914a92fcba0.jpg",
+    "type": "image",
+    "result_file": "/results/181d1bbe-ed96-4066-8f02-411bccec075a.jpg",
+    "detections": [
+      {
+        "class": "airplane",
+        "confidence": 0.5299583077430725,
+        "bbox": [
+          7.445727825164795,
+          99.42498779296875,
+          381.7665710449219,
+          286.70599365234375
+        ]
+      }
+    ],
+    "detection_count": 1
+  },
+  {
+    "id": "c0b36443-793e-453b-911c-99b167d94e5d",
+    "timestamp": "2025-11-05 12:41:55",
+    "original_filename": "244deb4a2d78e025a29dd914a92fcba0.jpg",
+    "type": "image",
+    "result_file": "/results/f5d3072c-8399-42e1-80c9-34de970daad9.jpg",
+    "detections": [
+      {
+        "class": "airplane",
+        "confidence": 0.5299583077430725,
+        "bbox": [
+          7.445727825164795,
+          99.42498779296875,
+          381.7665710449219,
+          286.70599365234375
+        ]
+      }
+    ],
+    "detection_count": 1
+  },
+  {
+    "id": "b973f915-b1c5-4f18-8ef4-cb2e738050c2",
+    "timestamp": "2025-11-05 12:41:25",
+    "original_filename": "244deb4a2d78e025a29dd914a92fcba0.jpg",
+    "type": "image",
+    "result_file": "/results/a7f6d5e6-8442-4237-a56e-73e995080247.jpg",
+    "detections": [
+      {
+        "class": "airplane",
+        "confidence": 0.5299583077430725,
+        "bbox": [
+          7.445727825164795,
+          99.42498779296875,
+          381.7665710449219,
+          286.70599365234375
+        ]
+      }
+    ],
+    "detection_count": 1
+  },
+  {
+    "id": "55bbff18-022d-480f-a583-95103d2efbbd",
+    "timestamp": "2025-11-04 10:29:48",
+    "original_filename": "1000060160.jpg",
+    "type": "image",
+    "result_file": "/results/f2906e09-9bbc-41da-abc2-5004ce63b33b.jpg",
+    "detections": [],
+    "detection_count": 0
+  }
+]

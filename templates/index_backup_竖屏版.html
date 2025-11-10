@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图片上传系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            background-color: #f8f9ff;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background-color: #f0f2ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #764ba2;
+            background-color: #e8eaff;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+
+        .upload-text {
+            color: #666;
+            font-size: 16px;
+            margin-bottom: 20px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: transform 0.2s;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .preview-area {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .preview-area.show {
+            display: block;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            margin-bottom: 20px;
+        }
+
+        .message {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            display: none;
+        }
+
+        .message.show {
+            display: block;
+        }
+
+        .message.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .file-info {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            text-align: left;
+        }
+
+        .file-info p {
+            margin: 5px 0;
+            color: #666;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            cursor: pointer;
+            background: none;
+            border: none;
+            border-bottom: 3px solid transparent;
+            font-size: 16px;
+            color: #666;
+            transition: all 0.3s;
+        }
+
+        .tab:hover {
+            color: #667eea;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            font-weight: bold;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .history-list {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            background: #f8f9fa;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .history-item:hover {
+            background: #e8eaff;
+            transform: translateX(5px);
+        }
+
+        .history-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .history-item-title {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .history-item-time {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .history-item-info {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .no-history {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📷 图片上传与YOLO检测系统</h1>
+
+        <!-- 标签页切换 -->
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('upload')">上传检测</button>
+            <button class="tab" onclick="switchTab('history')">历史记录</button>
+        </div>
+
+        <!-- 上传检测标签页 -->
+        <div id="uploadTab" class="tab-content active">
+
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">📁</div>
+            <div class="upload-text">
+                <p>点击或拖拽图片到这里上传</p>
+                <p style="font-size: 14px; color: #999; margin-top: 10px;">
+                    支持格式：PNG, JPG, JPEG, GIF, BMP
+                </p>
+            </div>
+            <input type="file" id="fileInput" class="file-input" accept="image/*">
+            <button class="btn" onclick="document.getElementById('fileInput').click()">
+                选择图片
+            </button>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p style="margin-top: 10px; color: #666;">上传中...</p>
+        </div>
+
+        <div class="preview-area" id="previewArea">
+            <h3 style="margin-bottom: 15px; color: #333;">预览：</h3>
+            <img id="previewImage" class="preview-image" src="" alt="预览图片">
+            <div class="file-info" id="fileInfo"></div>
+            <button class="btn" id="uploadBtn" onclick="uploadFile()">
+                上传图片
+            </button>
+        </div>
+
+        <div class="preview-area" id="resultArea">
+            <h3 style="margin-bottom: 15px; color: #333;">🎯 YOLO检测结果：</h3>
+            <img id="resultImage" class="preview-image" src="" alt="检测结果图片">
+            <div class="file-info" id="detectionInfo"></div>
+        </div>
+
+        <div class="message" id="message"></div>
+        </div>
+
+        <!-- 历史记录标签页 -->
+        <div id="historyTab" class="tab-content">
+            <div class="history-list" id="historyList">
+                <div class="no-history">暂无历史记录</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedFile = null;
+        let currentHistory = [];
+
+        // 获取DOM元素
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const previewArea = document.getElementById('previewArea');
+        const previewImage = document.getElementById('previewImage');
+        const fileInfo = document.getElementById('fileInfo');
+        const message = document.getElementById('message');
+        const loading = document.getElementById('loading');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const resultArea = document.getElementById('resultArea');
+        const resultImage = document.getElementById('resultImage');
+        const detectionInfo = document.getElementById('detectionInfo');
+        const historyList = document.getElementById('historyList');
+
+        // 页面加载时获取历史记录
+        window.onload = function() {
+            loadHistory();
+        };
+
+        // 标签页切换
+        function switchTab(tabName) {
+            // 切换标签页样式
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+
+            // 切换内容
+            document.getElementById('uploadTab').classList.remove('active');
+            document.getElementById('historyTab').classList.remove('active');
+
+            if (tabName === 'upload') {
+                document.getElementById('uploadTab').classList.add('active');
+            } else if (tabName === 'history') {
+                document.getElementById('historyTab').classList.add('active');
+                loadHistory(); // 切换到历史记录时刷新
+            }
+        }
+
+        // 加载历史记录
+        function loadHistory() {
+            fetch('/history')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        currentHistory = data.history;
+                        displayHistory(data.history);
+                    }
+                })
+                .catch(error => {
+                    console.error('加载历史记录失败:', error);
+                });
+        }
+
+        // 显示历史记录
+        function displayHistory(history) {
+            if (!history || history.length === 0) {
+                historyList.innerHTML = '<div class="no-history">暂无历史记录</div>';
+                return;
+            }
+
+            let html = '';
+            history.forEach((record, index) => {
+                html += `
+                    <div class="history-item" onclick="viewHistoryRecord('${record.id}')">
+                        <div class="history-item-header">
+                            <div class="history-item-title">${record.original_filename}</div>
+                            <div class="history-item-time">${record.timestamp}</div>
+                        </div>
+                        <div class="history-item-info">
+                            检测到 ${record.detection_count} 个物体
+                        </div>
+                    </div>
+                `;
+            });
+
+            historyList.innerHTML = html;
+        }
+
+        // 查看历史记录详情
+        function viewHistoryRecord(recordId) {
+            const record = currentHistory.find(r => r.id === recordId);
+            if (!record) return;
+
+            // 切换到上传标签页
+            switchTabProgrammatically('upload');
+
+            // 显示检测结果
+            resultImage.src = record.result_image;
+            resultArea.classList.add('show');
+            displayDetections(record.detections);
+
+            // 显示消息
+            showMessage(`查看历史记录: ${record.original_filename}`, 'success');
+
+            // 滚动到结果区域
+            resultArea.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // 编程方式切换标签页
+        function switchTabProgrammatically(tabName) {
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => {
+                tab.classList.remove('active');
+                if ((tabName === 'upload' && tab.textContent === '上传检测') ||
+                    (tabName === 'history' && tab.textContent === '历史记录')) {
+                    tab.classList.add('active');
+                }
+            });
+
+            document.getElementById('uploadTab').classList.remove('active');
+            document.getElementById('historyTab').classList.remove('active');
+
+            if (tabName === 'upload') {
+                document.getElementById('uploadTab').classList.add('active');
+            } else if (tabName === 'history') {
+                document.getElementById('historyTab').classList.add('active');
+            }
+        }
+
+        // 点击上传区域触发文件选择
+        uploadArea.addEventListener('click', (e) => {
+            if (e.target.tagName !== 'BUTTON') {
+                fileInput.click();
+            }
+        });
+
+        // 文件选择事件
+        fileInput.addEventListener('change', handleFileSelect);
+
+        // 拖拽上传功能
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        // 处理文件选择
+        function handleFileSelect(e) {
+            const files = e.target.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        }
+
+        // 处理文件
+        function handleFile(file) {
+            // 检查文件类型
+            if (!file.type.startsWith('image/')) {
+                showMessage('请选择图片文件！', 'error');
+                return;
+            }
+
+            selectedFile = file;
+
+            // 显示预览
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImage.src = e.target.result;
+                previewArea.classList.add('show');
+
+                // 显示文件信息
+                const fileSize = (file.size / 1024).toFixed(2);
+                fileInfo.innerHTML = `
+                    <p><strong>文件名：</strong>${file.name}</p>
+                    <p><strong>文件大小：</strong>${fileSize} KB</p>
+                    <p><strong>文件类型：</strong>${file.type}</p>
+                `;
+            };
+            reader.readAsDataURL(file);
+
+            // 隐藏之前的消息
+            message.classList.remove('show');
+        }
+
+        // 上传文件
+        function uploadFile() {
+            if (!selectedFile) {
+                showMessage('请先选择图片！', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+
+            // 显示加载动画
+            loading.classList.add('show');
+            uploadBtn.disabled = true;
+            message.classList.remove('show');
+            resultArea.classList.remove('show');
+
+            // 发送请求
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                loading.classList.remove('show');
+                uploadBtn.disabled = false;
+
+                if (data.success) {
+                    showMessage(data.message, 'success');
+
+                    // 显示YOLO检测结果图片
+                    if (data.result_image) {
+                        resultImage.src = data.result_image;
+                        resultArea.classList.add('show');
+
+                        // 显示检测详情
+                        displayDetections(data.detections);
+                    }
+
+                    // 刷新历史记录
+                    loadHistory();
+                } else {
+                    showMessage(data.message, 'error');
+                }
+            })
+            .catch(error => {
+                loading.classList.remove('show');
+                uploadBtn.disabled = false;
+                showMessage('上传失败：' + error.message, 'error');
+            });
+        }
+
+        // 显示检测结果详情
+        function displayDetections(detections) {
+            if (!detections || detections.length === 0) {
+                detectionInfo.innerHTML = '<p style="color: #999;">未检测到任何物体</p>';
+                return;
+            }
+
+            let html = '<h4 style="margin-bottom: 10px; color: #333;">检测到的物体：</h4>';
+            html += '<div style="max-height: 300px; overflow-y: auto;">';
+
+            detections.forEach((det, index) => {
+                const confidence = (det.confidence * 100).toFixed(2);
+                html += `
+                    <div style="background: white; padding: 10px; margin: 8px 0; border-radius: 8px; border-left: 4px solid #667eea;">
+                        <p style="margin: 3px 0;"><strong>${index + 1}. ${det.class}</strong></p>
+                        <p style="margin: 3px 0; font-size: 14px;">置信度: ${confidence}%</p>
+                        <p style="margin: 3px 0; font-size: 12px; color: #888;">
+                            位置: [${det.bbox.map(v => Math.round(v)).join(', ')}]
+                        </p>
+                    </div>
+                `;
+            });
+
+            html += '</div>';
+            detectionInfo.innerHTML = html;
+        }
+
+        // 显示消息
+        function showMessage(text, type) {
+            message.textContent = text;
+            message.className = 'message show ' + type;
+        }
+    </script>
+</body>
+</html>
