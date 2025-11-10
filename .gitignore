@@ -1,24 +1,16 @@
+# 只保留 yolo_project_aliyun/yolo_project_aliyun 文件夹
+# 忽略所有其他内容
+
+/*
+!/yolo_project_aliyun/
+/yolo_project_aliyun/*
+!/yolo_project_aliyun/yolo_project_aliyun/
+
 # Python
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
 
 # Virtual Environment
 venv/
@@ -28,98 +20,8 @@ env/
 # IDE
 .vscode/
 .idea/
-*.swp
-*.swo
-*~
 
-# OS
-.DS_Store
-Thumbs.db
-desktop.ini
-
-# Project specific
-*.pt
-*.onnx
-*.mp4
-*.exe
-*.lnk
-*.zip
+# 运行时生成的文件
 uploads/
-buildozer_packages/
-profile_*/
 results/
-stcisp_log/
-detection_history.json
-nul
-
-# Temporary files
-~$*
-*.tmp
 *.log
-
-# Build outputs
-*.apk
-*.aab
-
-# 排除非网站项目
-16421574*/
-32/
-C/
-仿真/
-仿真.zip
-000/
-PDF/
-Skill_Seekers/
-DebugConfig/
-
-# 文档
-*.docx
-*.pdf
-
-# YOLO 非网站文件
-yolo_android_package/
-yolo_apk_package/
-yolo_webview_app/
-yolo_app_*.py
-YOLO_*.ipynb
-
-# 测试脚本
-optimize_*.py
-param_optimizer_*.py
-double_obstacle_precision.py
-convert_*.py
-test_*.py
-
-# 临时文件夹
-新建文件夹*/
-新建 文本文档*
-
-# 批处理脚本
-*.bat
-*.sh
-32_code/
-
-# 排除 Android/APK 相关
-buildozer*.spec
-apictureee.py
-main_fixed.py
-main_numpy_only.py
-optimizer_analyzer.py
-
-# 排除非网站相关文档
-*APK*.md
-*APP*.md
-*Android*.md
-*BIOS*.md
-*WSL*.md
-*Kivy*.md
-*Docker*.md
-*Termux*.md
-*.xlsx
-*.epro
-*MCP*.md
-*SuperClaude*.md
-Skill_Seekers.txt
-
-# 排除奇怪的文件名
-yolo_project_aliyun• && *
