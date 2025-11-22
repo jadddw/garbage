@@ -1,0 +1,68 @@
+# Git Auto Sync v3.0 - Auto-generated (CONVENIENT MODE)
+# Default: Track all files except sensitive/temporary files
+
+# === Sensitive Files (SECURITY) ===
+*.env
+.env.*
+*.key
+*.pem
+*.p12
+*.pfx
+*.cer
+*.crt
+*_rsa
+*_dsa
+*_ecdsa
+*_ed25519
+secrets.*
+config.secret.*
+credentials.*
+token.*
+*.credentials
+
+# === System Files ===
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
+*.tmp
+*.temp
+*.swp
+*.bak
+nul
+
+# === IDE and Editor Files ===
+.vscode/
+.idea/
+*.sublime-*
+*.code-workspace
+
+# === Build and Dependencies ===
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+dist/
+build/
+*.egg-info/
+
+# === Version Control ===
+.git/
+.svn/
+.hg/
+
+# === System Directories ===
+System Volume Information/
+$RECYCLE.BIN/
+
+# === Logs ===
+*.log
+logs/
+
+# Keep .gitignore itself
+!.gitignore
+
+# ============================================
+# TODO: Add additional files/folders to ignore
+# ============================================
