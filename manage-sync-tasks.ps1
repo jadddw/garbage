@@ -29,6 +29,69 @@ function Get-SyncTasks {
     return $tasks
 }
 
+# Function: Kill all PowerShell processes related to a task
+function Kill-TaskProcesses {
+    param(
+        [string]$TaskName,
+        [string]$RepoPath
+    )
+
+    Write-Host ""
+    Write-Host "[!] Searching for related PowerShell processes..." -ForegroundColor Yellow
+
+    $allProcs = Get-Process -Name powershell, pwsh -ErrorAction SilentlyContinue
+    $killedCount = 0
+    $inaccessibleCount = 0
+
+    foreach ($proc in $allProcs) {
+        try {
+            $cmdLine = (Get-CimInstance Win32_Process -Filter "ProcessId = $($proc.Id)").CommandLine
+
+            # Check if this process is running git-auto-push
+            if ($cmdLine -like "*git-auto-push*") {
+                # Match by RepoPath (normalize path separators)
+                $shouldKill = $false
+
+                if ($RepoPath) {
+                    # Normalize paths for comparison (handle / and \ differences)
+                    $normalizedRepo = $RepoPath -replace '\\', '/'
+                    $normalizedCmd = $cmdLine -replace '\\', '/'
+
+                    if ($normalizedCmd -like "*$normalizedRepo*") {
+                        $shouldKill = $true
+                    }
+                }
+
+                if ($shouldKill) {
+                    Write-Host "  [!] Found process PID $($proc.Id) syncing: $RepoPath" -ForegroundColor Red
+                    Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+                    $killedCount++
+                    Write-Host "  [OK] Process killed" -ForegroundColor Green
+                }
+            }
+        } catch {
+            # Cannot access process command line - need admin rights
+            $inaccessibleCount++
+        }
+    }
+
+    if ($killedCount -gt 0) {
+        Write-Host ""
+        Write-Host "[OK] Killed $killedCount background process(es)" -ForegroundColor Green
+    } else {
+        Write-Host "  [OK] No related processes found" -ForegroundColor Gray
+    }
+
+    if ($inaccessibleCount -gt 0) {
+        Write-Host ""
+        Write-Host "[WARNING] Could not access $inaccessibleCount PowerShell process(es)" -ForegroundColor Yellow
+        Write-Host "  These may be system processes or require admin rights." -ForegroundColor Gray
+        Write-Host "  If sync continues after disabling, run MANAGE-TASKS.bat as Administrator." -ForegroundColor Yellow
+    }
+
+    Write-Host ""
+}
+
 # Function: Display tasks
 function Show-Tasks {
     param($tasks)
@@ -86,6 +149,7 @@ function Show-Tasks {
             Index = $index
             Name = $task.TaskName
             State = $task.State
+            RepoPath = $repoPath
         }
 
         $index++
@@ -98,7 +162,8 @@ function Show-Tasks {
 function Toggle-TaskState {
     param(
         [string]$TaskName,
-        [string]$CurrentState
+        [string]$CurrentState,
+        [string]$RepoPath
     )
 
     try {
@@ -113,25 +178,29 @@ function Toggle-TaskState {
             # Stop the task if running
             if ($task.State -eq "Running") {
                 Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
-                Start-Sleep -Milliseconds 500
             }
+
             # Disable the task
             Disable-ScheduledTask -TaskName $TaskName | Out-Null
-            Write-Host "[OK] Task disabled (auto-sync stopped): $TaskName" -ForegroundColor Yellow
+            Write-Host "[OK] Task disabled: $TaskName" -ForegroundColor Yellow
+
+            # CRITICAL: Kill all related background processes
+            Kill-TaskProcesses -TaskName $TaskName -RepoPath $RepoPath
         }
-        Start-Sleep -Seconds 1
         return $true
     }
     catch {
         Write-Host "[ERROR] Error: $($_.Exception.Message)" -ForegroundColor Red
-        Start-Sleep -Seconds 2
         return $false
     }
 }
 
 # Function: Delete task
 function Remove-SyncTask {
-    param([string]$TaskName)
+    param(
+        [string]$TaskName,
+        [string]$RepoPath
+    )
 
     Write-Host ""
     Write-Host "[!] WARNING: This will delete the task:" -ForegroundColor Yellow
@@ -141,19 +210,22 @@ function Remove-SyncTask {
 
     if ($confirm -eq 'Y' -or $confirm -eq 'y') {
         try {
+            # CRITICAL: Kill related processes BEFORE deleting task
+            Write-Host ""
+            Write-Host "[!] Stopping related background processes..." -ForegroundColor Yellow
+            Kill-TaskProcesses -TaskName $TaskName -RepoPath $RepoPath
+
+            # Delete the task
             Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false
             Write-Host "[OK] Task deleted: $TaskName" -ForegroundColor Green
-            Start-Sleep -Seconds 1
             return $true
         }
         catch {
             Write-Host "[ERROR] Error: $($_.Exception.Message)" -ForegroundColor Red
-            Start-Sleep -Seconds 2
             return $false
         }
     } else {
         Write-Host "Cancelled." -ForegroundColor Yellow
-        Start-Sleep -Seconds 1
         return $false
     }
 }
@@ -170,7 +242,6 @@ function New-SyncTask {
 
     if (-not (Test-Path $repoPath)) {
         Write-Host "[ERROR] Path does not exist: $repoPath" -ForegroundColor Red
-        Start-Sleep -Seconds 2
         return
     }
 
@@ -272,10 +343,9 @@ while ($true) {
         $task = $taskList | Where-Object { $_.Index -eq $index }
 
         if ($task) {
-            Remove-SyncTask -TaskName $task.Name
+            Remove-SyncTask -TaskName $task.Name -RepoPath $task.RepoPath
         } else {
             Write-Host "Invalid task number." -ForegroundColor Red
-            Start-Sleep -Seconds 1
         }
         continue
     }
@@ -286,14 +356,12 @@ while ($true) {
         $task = $taskList | Where-Object { $_.Index -eq $index }
 
         if ($task) {
-            Toggle-TaskState -TaskName $task.Name -CurrentState $task.State
+            Toggle-TaskState -TaskName $task.Name -CurrentState $task.State -RepoPath $task.RepoPath
         } else {
             Write-Host "Invalid task number." -ForegroundColor Red
-            Start-Sleep -Seconds 1
         }
         continue
     }
 
     Write-Host "Invalid command." -ForegroundColor Red
-    Start-Sleep -Seconds 1
 }

@@ -17,12 +17,74 @@
 
 ---
 
-## 🚀 快速开始
+## 🚀 快速开始（首次配置）
 
-### 方法 1: 使用图形管理界面（推荐）
+### 步骤 1：⚠️ 修改仓库地址（必须！）
+
+**默认仓库是我的个人仓库，你需要改成你自己的！**
+
+1. 打开 `git-auto-push-en.ps1`
+2. 找到第 22 行：
+   ```powershell
+   [string]$RemoteUrl = "https://github.com/jadddw/garbage.git",
+   ```
+3. 改成你的仓库地址：
+   ```powershell
+   [string]$RemoteUrl = "https://github.com/你的用户名/你的仓库.git",
+   ```
+
+详细说明请查看：`⚠️重要配置提醒.md`
+
+---
+
+### 步骤 2：创建第一个同步任务
+
+**右键 PowerShell "以管理员身份运行"，然后：**
+
+```powershell
+cd C:\Users\ddw27\Desktop\Claude-Git-Auto-Sync-Windows
+
+# 创建自动同步任务（推荐）
+.\setup-task-scheduler-en.ps1 `
+  -RepoPath "C:\要同步的目录" `
+  -Branch "分支名" `
+  -PushIntervalMinutes 30
+```
+
+**参数说明**：
+- `RepoPath`：你要同步的目录（可以是任意目录，不需要预先配置 git）
+- `Branch`：分支名称（建议用目录名，如 `my-project`）
+- `PushIntervalMinutes`：同步间隔，默认 30 分钟
+
+**示例**：
+```powershell
+# 同步我的项目文件夹，每 15 分钟同步一次
+.\setup-task-scheduler-en.ps1 `
+  -RepoPath "C:\Users\ddw27\Documents\MyProject" `
+  -Branch "my-project" `
+  -PushIntervalMinutes 15
+```
+
+---
+
+### 步骤 3：验证任务已创建
+
+运行以下命令查看任务：
+```powershell
+Get-ScheduledTask | Where-Object {$_.TaskName -like "Git-Auto-Sync*"}
+```
+
+或者双击运行 `MANAGE-TASKS.bat` 查看图形界面。
+
+看到任务状态为 "Ready" 就说明配置成功了！🎉
+
+---
+
+## 📋 日常管理（管理已有任务）
+
+### 使用图形界面（推荐，不需要管理员权限）
 
 双击运行 `MANAGE-TASKS.bat`，进入交互式管理界面：
-
 
 **操作说明**：
 - 输入数字（如 `1`）→ 启用/禁用自动同步
@@ -30,44 +92,67 @@
 - 输入 `r` → 刷新任务列表
 - 按 `ENTER` 或输入 `q` → 退出
 
-### 方法 2: 管理现有任务（不需要管理员）
+---
+
+### 使用 PowerShell 命令
 
 ```powershell
 # 查看所有任务
 Get-ScheduledTask | Where-Object {$_.TaskName -like "Git-Auto-Sync*"}
 
-# 启用任务
+# 启用任务（开始自动同步）
 Enable-ScheduledTask -TaskName "Git-Auto-Sync-分支名"
 
-# 禁用任务
+# 禁用任务（停止自动同步）
 Disable-ScheduledTask -TaskName "Git-Auto-Sync-分支名"
 
 # 删除任务
-Unregister-ScheduledTask -TaskName "Git-Auto-Sync-分支名"
+Unregister-ScheduledTask -TaskName "Git-Auto-Sync-分支名" -Confirm:$false
 ```
 
 ---
 
-## 📋 使用示例
+## 📖 使用场景
 
-### 创建新任务（需要管理员权限）
-
-**右键 PowerShell "以管理员身份运行"，然后：**
+### 场景 1：自动同步单个目录
 
 ```powershell
-cd C:\Users\ddw27\Desktop\Claude-Git-Auto-Sync-Windows
-
-# 要自动同步 → 用这个（推荐）
+# 每 30 分钟自动同步
 .\setup-task-scheduler-en.ps1 `
-  -RepoPath "C:\要同步的目录" `
-  -Branch "分支名" `
+  -RepoPath "C:\Projects\WebApp" `
+  -Branch "webapp" `
   -PushIntervalMinutes 30
+```
 
-# 不要自动同步（只初始化仓库）→ 用这个
+### 场景 2：同步多个目录（互不干扰）
+
+```powershell
+# 同步项目 1 - 每 15 分钟
+.\setup-task-scheduler-en.ps1 `
+  -RepoPath "C:\Projects\App1" `
+  -Branch "app1" `
+  -TaskName "Git-Auto-Sync-App1" `
+  -PushIntervalMinutes 15
+
+# 同步项目 2 - 每 60 分钟
+.\setup-task-scheduler-en.ps1 `
+  -RepoPath "C:\Projects\App2" `
+  -Branch "app2" `
+  -TaskName "Git-Auto-Sync-App2" `
+  -PushIntervalMinutes 60
+```
+
+### 场景 3：只初始化 git 仓库，不自动同步
+
+如果你只想把目录变成 git 仓库，但不需要自动同步：
+
+```powershell
 .\git-auto-push-en.ps1 `
-  -RepoPath "C:\要同步的目录" `
+  -RepoPath "C:\要初始化的目录" `
   -Branch "分支名" `
-  -AutoInit -OnceOnly -PushIntervalMinutes 0
+  -AutoInit `
+  -OnceOnly `
+  -PushIntervalMinutes 0
 ```
 
 **区别**：
@@ -75,41 +160,6 @@ cd C:\Users\ddw27\Desktop\Claude-Git-Auto-Sync-Windows
 |------|---------|------|
 | setup-task-scheduler-en.ps1 | ✅ 是 | 创建定时任务，自动同步 |
 | git-auto-push-en.ps1 | ❌ 否 | 只初始化，需要手动推送 |
-
----
-
-### 启用/禁用任务
-
-使用 `MANAGE-TASKS.bat`：
-- 输入任务编号（如 `1`）即可启用/禁用任务
-
-或使用 PowerShell：
-```powershell
-# 启用（开始自动同步）
-Enable-ScheduledTask -TaskName "Git-Auto-Sync-MyProject"
-
-# 禁用（停止自动同步）
-Disable-ScheduledTask -TaskName "Git-Auto-Sync-MyProject"
-```
-
-### 删除任务
-
-使用 `MANAGE-TASKS.bat`：
-- 输入 `d 1` 删除第 1 个任务
-
-或使用 PowerShell：
-```powershell
-Unregister-ScheduledTask -TaskName "Git-Auto-Sync-MyProject" -Confirm:$false
-```
-
-### 查看所有任务
-
-使用 `MANAGE-TASKS.bat`（输入 `r` 刷新）
-
-或使用 PowerShell：
-```powershell
-Get-ScheduledTask | Where-Object {$_.TaskName -like "Git-Auto-Sync*"}
-```
 
 ---
 
@@ -212,4 +262,8 @@ MIT License
 
 ---
 
-**🎯 现在就开始使用吧！双击 `MANAGE-TASKS.bat` 即可！**
+**🎯 现在就开始使用吧！**
+
+**新用户**：按照"快速开始"的三个步骤完成首次配置
+
+**已有任务**：双击 `MANAGE-TASKS.bat` 即可管理
