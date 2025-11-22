@@ -23,38 +23,6 @@
 
 双击运行 `MANAGE-TASKS.bat`，进入交互式管理界面：
 
-```
-================================
-Git Auto Sync - Task Manager
-================================
-
-Found 2 task(s):
-
-[1] Git-Auto-Sync-16421574
-    Repository: C:\Users\ddw27\Desktop\16421574
-    Branch: 16421574
-    Interval: 1 min
-    Status: Running [OK]
-
-[2] Git-Auto-Sync-Deployment
-    Repository: C:\Users\ddw27\Desktop\Claude-Git-Auto-Sync-Windows
-    Branch: deployment
-    Interval: 10 min
-    Status: Ready [--]
-
-================================
-Commands:
-  [number]   - Toggle auto-sync (Enable/Disable)
-  d [number] - Delete task
-  r          - Refresh list
-  q/ENTER    - Exit
-================================
-
-To create new task, run as admin:
-  .\setup-task-scheduler-en.ps1 -RepoPath "C:\path" -Branch "name"
-
-Your choice: _
-```
 
 **操作说明**：
 - 输入数字（如 `1`）→ 启用/禁用自动同步
