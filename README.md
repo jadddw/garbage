@@ -1,376 +1,214 @@
-# Git 自动同步系统 v3.0
+# Git 自动同步系统 v3.0.1
 
-> 🚀 让任意目录自动同步到 GitHub！
-> ✨ 无需预先配置，自动初始化，一键部署！
-> 🛡️ **v3.0 新增：安全模式、已有仓库保护、错误冷却机制**
+> 🚀 让任意目录自动同步到 GitHub！一键管理所有同步任务！
 
 ---
 
-## 🆕 v3.0 新特性（2025-11-22）
+## 🎯 这是什么？
 
-### 🛡️ 1. 安全模式（Safe Mode）
-**问题：** v2.0 默认追踪所有文件，可能误推送 `.env`、密钥等敏感文件
+一个 Windows 平台的 Git 自动同步工具，可以让**任意目录**自动同步到 GitHub，无需手动配置 git 仓库。
 
-**解决方案：** 提供两种模式供用户选择
+**特点**：
+- ✅ 不需要预先配置 - 自动初始化一切
+- ✅ 图形化管理界面 - 创建、启动、停止、删除任务
+- ✅ 多个目录并行同步 - 互不干扰
+- ✅ 开机自启 - 后台静默运行
+- 🛡️ 自动忽略敏感文件（.env、密钥等）
 
-- **便捷模式（默认）：** 追踪大部分文件，自动忽略敏感文件
-  - `.env`、`*.key`、`*.pem`、`secrets.*`、`token.*` 等
-  - 虚拟环境、node_modules、__pycache__ 等
+---
 
-- **安全模式（`-SafeMode`）：** 默认忽略所有文件，用户手动添加要追踪的
-  ```powershell
-  # 启用安全模式
-  .\setup-task-scheduler-en.ps1 -RepoPath "C:\MyProject" -Branch "main" -SafeMode
-  ```
+## 🚀 快速开始
 
-### ⚠️ 2. 已有仓库保护
-**问题：** v2.0 检测到已有 git 仓库时，直接切换分支可能影响用户工作
+### 方法 1: 使用图形管理界面（推荐）
 
-**解决方案：** 自动检测并询问用户
+双击运行 `MANAGE-TASKS.bat`，进入交互式管理界面：
+
 ```
 ================================
-⚠️ EXISTING GIT REPOSITORY DETECTED
+Git Auto Sync - Task Manager
 ================================
 
-Repository Information:
-  Current Branch: main
-  Remote URL: https://github.com/user/repo.git
-  Target Branch: auto-sync-branch
+Found 2 task(s):
 
-⚠️ IMPORTANT:
-  - Auto-sync will switch to branch 'auto-sync-branch'
-  - Your working directory will be affected
-  - Consider backing up your work before continuing
+[1] Git-Auto-Sync-16421574
+    Repository: C:\Users\ddw27\Desktop\16421574
+    Branch: 16421574
+    Interval: 1 min
+    Status: Running ✅
 
-Do you want to continue? (Y/N)
+[2] Git-Auto-Sync-Deployment
+    Repository: C:\Users\ddw27\Desktop\Claude-Git-Auto-Sync-Windows
+    Branch: deployment
+    Interval: 10 min
+    Status: Ready ⏸️
+
+================================
+Commands:
+  [number]   - Toggle task state (Start/Stop)
+  n/new      - Create new sync task
+  d [number] - Delete task
+  r          - Refresh list
+  q/ENTER    - Exit
+================================
+
+Your choice: _
 ```
 
-### 🔄 3. 错误冷却机制
-**问题：** v2.0 网络错误时会持续重试，浪费资源
+**操作说明**：
+- 输入数字（如 `1`）→ 启动/停止任务
+- 输入 `n` 或 `new` → 创建新的同步任务
+- 输入 `d 2` → 删除第 2 个任务
+- 输入 `r` → 刷新任务列表
+- 按 `ENTER` 或输入 `q` → 退出
 
-**解决方案：** 连续失败保护
-- 连续失败 5 次后，自动启动冷却机制
-- 等待时间延长为 3 倍（例如：30分钟 → 90分钟）
-- 显示距离上次成功推送的时间
-- 冷却后自动重置计数器
+### 方法 2: 使用命令行
 
----
-
-## 🎯 核心特性
-
-- ✅ **任意目录自动同步** - 不需要预先是 git 仓库
-- ✅ **自动初始化** - 自动 `git init`、设置 remote、创建分支
-- ✅ **独立分支策略** - 每个目录使用独立的 orphan 分支
-- ✅ **多实例并行** - 多个目录可同时独立同步，互不干扰
-- ✅ **后台运行** - 任务调度器静默运行，不打扰工作
-- 🛡️ **智能过滤** - 两种模式：安全模式 vs 便捷模式
-- 🛡️ **已有仓库保护** - 检测并询问用户，防止误覆盖
-- 🔄 **错误冷却机制** - 连续失败后自动延长等待时间
-
----
-
-## 📦 包含内容
-
-```
-Claude-Git-Auto-Sync-Windows/
-├── README.md                      # 本文件
-├── WINDOWS-MIGRATION.md           # 技术文档和开发历史
-├── git-auto-push-en.ps1           # 主脚本（自动同步）
-├── setup-task-scheduler-en.ps1    # 安装脚本（创建任务调度器）
-└── old/                           # 旧版脚本存档
-```
-
----
-
-## 🚀 快速开始（3 步部署）
-
-### 步骤 1: 打开 PowerShell（管理员）
-
-右键 PowerShell → "以管理员身份运行"
-
-### 步骤 2: 运行安装命令
+打开 PowerShell（管理员），运行：
 
 ```powershell
-# 进入部署包目录
-cd C:\path\to\Claude-Git-Auto-Sync-Windows
+cd C:\Users\ddw27\Desktop\Claude-Git-Auto-Sync-Windows
 
-# 创建自动同步任务（便捷模式）
+# 创建新的自动同步任务
 .\setup-task-scheduler-en.ps1 `
   -RepoPath "C:\要同步的目录" `
   -Branch "分支名" `
   -TaskName "Git-Auto-Sync-分支名" `
-  -PushIntervalMinutes 30
-
-# 或者使用安全模式（推荐处理敏感项目）
-.\setup-task-scheduler-en.ps1 `
-  -RepoPath "C:\要同步的目录" `
-  -Branch "分支名" `
-  -TaskName "Git-Auto-Sync-分支名" `
-  -PushIntervalMinutes 30 `
-  -SafeMode
+  -PushIntervalMinutes 10
 ```
 
-### 步骤 3: 完成！
-
-**脚本会自动：**
-1. 检测目录是否是 git 仓库
-2. **新！** 如果已是 git 仓库，显示警告并询问用户
-3. 如果不是，自动执行 `git init`
-4. 自动设置 remote origin 为 `garbage` 仓库
-5. 自动创建独立的 orphan 分支
-6. **新！** 根据模式创建 .gitignore（安全/便捷）
-7. 创建任务调度器，开始自动同步
-
-**任务将：**
-- 每 30 分钟（默认）尝试一次推送
-- 如果有变化，自动提交并推送
-- **新！** 连续失败 5 次后，自动延长等待时间
-- 后台静默运行，不显示窗口
+**完成！** 脚本会自动：
+1. 初始化 git 仓库（如果不存在）
+2. 创建独立分支
+3. 配置远程仓库
+4. 创建 Windows 任务计划程序
+5. 开始自动同步
 
 ---
 
 ## 📋 使用示例
 
-### 场景 1: 同步单个项目
+### 创建新任务
 
-```powershell
-# 同步一个项目目录
-.\setup-task-scheduler-en.ps1 `
-  -RepoPath "C:\Projects\MyApp" `
-  -Branch "myapp" `
-  -TaskName "Git-Auto-Sync-MyApp"
-```
-
-### 场景 2: 同步多个目录（并行）
-
-```powershell
-# 同步目录 1
-.\setup-task-scheduler-en.ps1 -RepoPath "C:\Work\Project1" -Branch "project1" -TaskName "Git-Auto-Sync-Project1"
-
-# 同步目录 2
-.\setup-task-scheduler-en.ps1 -RepoPath "C:\Notes" -Branch "notes" -TaskName "Git-Auto-Sync-Notes"
-
-# 同步目录 3
-.\setup-task-scheduler-en.ps1 -RepoPath "C:\Configs" -Branch "configs" -TaskName "Git-Auto-Sync-Configs"
-
-# 每个任务独立运行，互不干扰！
-```
-
-### 场景 3: 手动测试（不创建任务）
-
-```powershell
-# 测试自动初始化功能
-.\git-auto-push-en.ps1 `
-  -RepoPath "C:\TestDir" `
-  -Branch "test" `
-  -AutoInit `
-  -OnceOnly `
-  -PushIntervalMinutes 0
-```
-
----
-
-## 🎛️ 参数说明
-
-| 参数 | 必需 | 默认值 | 说明 |
-|------|------|--------|------|
-| `-RepoPath` | ✅ | - | 要同步的目录路径 |
-| `-Branch` | ❌ | `main` | Git 分支名（会自动创建 orphan 分支） |
-| `-TaskName` | ❌ | `Git-Auto-Sync` | 任务调度器的任务名 |
-| `-PushIntervalMinutes` | ❌ | `30` | 推送到远程的间隔（分钟） |
-| `-SafeMode` | ❌ | 否 | 🛡️ 启用安全模式（默认忽略所有文件） |
-
----
-
-## 🔧 管理任务
-
-### 查看所有同步任务
-```powershell
-Get-ScheduledTask | Where-Object {$_.TaskName -like "Git-Auto-Sync*"}
-```
+使用 `MANAGE-TASKS.bat`：
+1. 双击运行 `MANAGE-TASKS.bat`
+2. 输入 `n` 创建新任务
+3. 按提示输入目录路径、分支名、同步间隔
+4. 完成！
 
 ### 启动/停止任务
+
+使用 `MANAGE-TASKS.bat`：
+- 输入任务编号（如 `1`）即可切换任务状态
+
+或使用 PowerShell：
 ```powershell
-Start-ScheduledTask -TaskName "Git-Auto-Sync-MyApp"
-Stop-ScheduledTask -TaskName "Git-Auto-Sync-MyApp"
+# 启动
+Start-ScheduledTask -TaskName "Git-Auto-Sync-MyProject"
+
+# 停止
+Stop-ScheduledTask -TaskName "Git-Auto-Sync-MyProject"
 ```
 
 ### 删除任务
+
+使用 `MANAGE-TASKS.bat`：
+- 输入 `d 1` 删除第 1 个任务
+
+或使用 PowerShell：
 ```powershell
-Unregister-ScheduledTask -TaskName "Git-Auto-Sync-MyApp"
+Unregister-ScheduledTask -TaskName "Git-Auto-Sync-MyProject" -Confirm:$false
 ```
 
-### 手动触发任务（测试）
+### 查看所有任务
+
+使用 `MANAGE-TASKS.bat`（输入 `r` 刷新）
+
+或使用 PowerShell：
 ```powershell
-Start-ScheduledTask -TaskName "Git-Auto-Sync-MyApp"
-```
-
----
-
-## 📝 工作原理
-
-### 自动初始化流程
-
-```
-检测目录 → 不是 git 仓库？
-    ↓
-执行 git init
-    ↓
-设置 remote origin (默认: garbage 仓库)
-    ↓
-创建独立的 orphan 分支
-    ↓
-创建 .gitignore（只忽略临时文件）
-    ↓
-开始自动同步（检查 → 提交 → 推送）
-```
-
-### 目录结构示例
-
-```
-你的目录/
-├── .git/              ← 自动初始化
-├── .gitignore         ← 自动创建
-├── [你的文件...]      ← 自动追踪和同步
-→ 独立任务调度器
-→ 独立 orphan 分支
-→ 推送到 garbage 仓库
-```
-
----
-
-## 🛡️ .gitignore 策略（v3.0 升级）
-
-**v3.0 提供两种模式：**
-
-### 便捷模式（默认）
-追踪大部分文件，自动忽略敏感文件：
-
-```gitignore
-# 敏感文件（安全）
-*.env, *.key, *.pem, secrets.*, token.*, credentials.*
-
-# 系统文件
-.DS_Store, Thumbs.db, desktop.ini
-System Volume Information/, $RECYCLE.BIN/
-
-# 临时文件
-*.tmp, *.temp, *.swp, *.bak, ~$*
-
-# IDE 配置
-.vscode/, .idea/, *.sublime-*
-
-# 构建和依赖
-node_modules/, __pycache__/, dist/, build/
-```
-
-**特点**：
-- ✅ **大部分文件自动追踪**
-- 🛡️ **敏感文件自动忽略**（.env、密钥、token等）
-- ✅ 方便快速部署
-
-### 安全模式（`-SafeMode`）
-默认忽略所有文件，用户手动添加要追踪的：
-
-```gitignore
-# 忽略所有
-*
-*/
-
-# 保留 .gitignore
-!.gitignore
-
-# 用户手动添加要追踪的
-# !my-project/
-# !my-project/**
-```
-
-**特点**：
-- 🛡️ **最大安全性** - 默认什么都不推送
-- ✅ 用户完全控制追踪内容
-- ⚠️ 需要手动编辑 .gitignore
-
-**使用建议：**
-- 普通项目 → 便捷模式（默认）
-- 敏感项目 → 安全模式（`-SafeMode`）
-
----
-
-## ⚙️ 配置 Git 代理（中国大陆）
-
-如果推送失败，可能需要配置代理：
-
-```powershell
-# 设置代理（替换为你的代理端口）
-git config --global http.proxy http://127.0.0.1:7897
-git config --global https.proxy http://127.0.0.1:7897
-
-# 查看代理配置
-git config --global --get-regexp proxy
-
-# 取消代理
-git config --global --unset http.proxy
-git config --global --unset https.proxy
+Get-ScheduledTask | Where-Object {$_.TaskName -like "Git-Auto-Sync*"}
 ```
 
 ---
 
 ## ❓ 常见问题
 
-### Q1: 需要预先创建 git 仓库吗？
-**A**: 不需要！脚本会自动检测并初始化。
+### Q1: 需要提前创建 git 仓库吗？
+**A**: 不需要！脚本会自动初始化一切。
 
-### Q2: 可以同步多个目录吗？
+### Q2: 会同步敏感文件吗？
+**A**: 不会。系统自动忽略：
+- 敏感文件：`.env`、`*.key`、`*.pem`、`secrets.*`、`token.*`、`credentials.*`
+- 系统文件：`.DS_Store`、`Thumbs.db`、`desktop.ini`
+- IDE 配置：`.vscode/`、`.idea/`
+- 构建产物：`node_modules/`、`__pycache__/`、`dist/`、`build/`
+
+### Q3: 可以同步多个目录吗？
 **A**: 可以！每个目录使用独立的任务和分支，互不干扰。
 
-### Q3: 任务会在开机后自动运行吗？
-**A**: 会！任务配置了 `-StartWhenAvailable`，开机后自动启动。
+### Q4: 任务会开机自启吗？
+**A**: 会！任务配置了开机自启，重启后自动运行。
 
-### Q4: 如何停止自动同步？
-**A**: 使用 `Stop-ScheduledTask` 停止任务，或 `Unregister-ScheduledTask` 删除任务。
+### Q5: 如何修改同步间隔？
+**A**: 删除旧任务，创建新任务时指定新的间隔时间。
 
-### Q5: 推送到哪个仓库？
-**A**: 默认推送到 `https://github.com/jadddw/garbage.git`，可通过修改脚本的 `-RemoteUrl` 参数更改。
+### Q6: 推送到哪个仓库？
+**A**: 默认推送到 `https://github.com/jadddw/garbage.git`
 
-### Q6: orphan 分支是什么？
-**A**: 独立分支，没有历史记录，不会与其他分支冲突。每个目录一个分支。
+### Q7: 如何查看任务日志？
+**A**: 打开任务计划程序（Task Scheduler），找到对应任务，查看"历史记录"。
 
-### Q7: 任务需要管理员权限吗？
-**A**: 创建任务时需要管理员权限，但任务运行不需要。
+### Q8: 遇到网络问题怎么办？
+**A**: 脚本有自动重试机制。连续失败 5 次后会延长等待时间（3倍），避免频繁重试。
+
+如果需要配置代理：
+```powershell
+git config --global http.proxy http://127.0.0.1:7897
+git config --global https.proxy http://127.0.0.1:7897
+```
 
 ---
 
-## 📚 技术文档
+## 🎛️ 参数说明（命令行模式）
 
-详细的技术实现、开发历史和 v2.0 更新说明，请查看：
-👉 [WINDOWS-MIGRATION.md](WINDOWS-MIGRATION.md)
+| 参数 | 必需 | 默认值 | 说明 |
+|------|------|--------|------|
+| `-RepoPath` | ✅ | - | 要同步的目录路径 |
+| `-Branch` | ❌ | `main` | Git 分支名 |
+| `-TaskName` | ❌ | `Git-Auto-Sync` | 任务名称 |
+| `-PushIntervalMinutes` | ❌ | `30` | 同步间隔（分钟） |
+
+---
+
+## 📦 包含文件
+
+```
+Claude-Git-Auto-Sync-Windows/
+├── MANAGE-TASKS.bat              # 图形化任务管理器（双击运行）
+├── manage-sync-tasks.ps1         # 交互式管理脚本
+├── setup-task-scheduler-en.ps1   # 任务创建脚本
+├── git-auto-push-en.ps1          # 核心同步脚本
+├── README.md                     # 本文件（用户手册）
+└── TECHNICAL.md                  # 技术文档（开发者/AI）
+```
 
 ---
 
 ## 🎉 更新日志
 
+### v3.0.1 (2025-11-22)
+- ✅ **新增交互式任务管理器** - `MANAGE-TASKS.bat`
+- ✅ **修复后台任务同步问题** - 移除阻塞式用户确认
+- ✅ **简化文档结构** - 分离用户文档和技术文档
+
 ### v3.0 (2025-11-22)
-- 🛡️ **安全模式（SafeMode）** - 两种 .gitignore 策略供选择
-  - 便捷模式：追踪大部分文件，自动忽略敏感文件（.env、密钥等）
-  - 安全模式：默认忽略所有，用户手动添加
-- ⚠️ **已有仓库保护** - 检测现有 git 仓库时，显示详细信息并询问用户
-- 🔄 **错误冷却机制** - 连续失败5次后，自动延长等待时间（3倍）
-- ⚡ **逻辑简化** - 移除独立的"检查间隔"，只保留"推送间隔"
-- 🎯 **更智能的 .gitignore** - 便捷模式下自动忽略20+种敏感文件类型
+- 🛡️ 安全模式（SafeMode）
+- ⚠️ 已有仓库保护
+- 🔄 错误冷却机制
 
 ### v2.0 (2025-11-22)
-- ✅ 支持任意目录自动同步（无需预先配置）
+- ✅ 支持任意目录自动同步
 - ✅ 自动初始化 git 仓库
-- ✅ 自动创建独立 orphan 分支
-- ✅ 自动生成 .gitignore
-- ✅ 支持多实例并行运行
-- ✅ 后台静默运行（-WindowStyle Hidden）
-
-### v1.0 (2025-11-22)
-- ✅ Windows 平台移植完成
-- ✅ 任务调度器集成
-- ✅ 代理支持
-- ✅ 编码问题修复
+- ✅ 自动创建独立分支
 
 ---
 
@@ -380,24 +218,4 @@ MIT License
 
 ---
 
-## 🙏 致谢
-
-感谢 Claude Code 和所有贡献者！
-
----
-
-**🎯 现在就开始使用吧！任意目录，一键同步！**
-
-## 🔧 v3.0.1 Bug 修复 (2025-11-22)
-
-### 问题
-后台任务模式下，`Confirm-ExistingRepo` 保护机制会阻止脚本运行（等待用户输入，但后台任务无法交互）
-
-### 修复
-- ✅ 已注释掉 `Confirm-ExistingRepo` 调用（第 600-605 行）
-- ✅ 后台任务现在可以正常自动同步
-- ✅ 不再需要用户确认，完全自动化
-
-### 重要变更
-- **已移除 Desktop 大仓库** - 推荐每个目录使用独立的 git 仓库
-- **简化工作流** - 无需复杂的 .gitignore 配置和分支管理
+**🎯 现在就开始使用吧！双击 `MANAGE-TASKS.bat` 即可！**
