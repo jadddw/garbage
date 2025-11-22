@@ -110,6 +110,11 @@ function Toggle-TaskState {
             Enable-ScheduledTask -TaskName $TaskName | Out-Null
             Write-Host "[OK] Task enabled (auto-sync activated): $TaskName" -ForegroundColor Green
         } else {
+            # Stop the task if running
+            if ($task.State -eq "Running") {
+                Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+                Start-Sleep -Milliseconds 500
+            }
             # Disable the task
             Disable-ScheduledTask -TaskName $TaskName | Out-Null
             Write-Host "[OK] Task disabled (auto-sync stopped): $TaskName" -ForegroundColor Yellow
