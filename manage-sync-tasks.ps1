@@ -244,11 +244,13 @@ while ($true) {
     Write-Host "================================" -ForegroundColor Cyan
     Write-Host "Commands:" -ForegroundColor Yellow
     Write-Host "  [number]   - Toggle auto-sync (Enable/Disable)" -ForegroundColor White
-    Write-Host "  n/new      - Create new sync task" -ForegroundColor Green
     Write-Host "  d [number] - Delete task" -ForegroundColor Red
     Write-Host "  r          - Refresh list" -ForegroundColor White
     Write-Host "  q/ENTER    - Exit" -ForegroundColor Gray
     Write-Host "================================" -ForegroundColor Cyan
+    Write-Host ""
+    Write-Host "To create new task, run as admin:" -ForegroundColor DarkGray
+    Write-Host "  .\\setup-task-scheduler-en.ps1 -RepoPath \"C:\\path\" -Branch \"name\"" -ForegroundColor DarkGray
     Write-Host ""
 
     $choice = Read-Host "Your choice"
@@ -261,12 +263,6 @@ while ($true) {
 
     # Refresh
     if ($choice -eq 'r') {
-        continue
-    }
-
-    # Create new task
-    if ($choice -eq 'n' -or $choice -eq 'new') {
-        New-SyncTask
         continue
     }
 

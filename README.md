@@ -10,7 +10,7 @@
 
 **特点**：
 - ✅ 不需要预先配置 - 自动初始化一切
-- ✅ 图形化管理界面 - 创建、启动、停止、删除任务
+- ✅ 图形化管理界面 - 查看、启用/禁用、删除任务
 - ✅ 多个目录并行同步 - 互不干扰
 - ✅ 开机自启 - 后台静默运行
 - 🛡️ 自动忽略敏感文件（.env、密钥等）
@@ -44,69 +44,84 @@ Found 2 task(s):
 
 ================================
 Commands:
-  [number]   - Toggle task state (Start/Stop)
-  n/new      - Create new sync task
+  [number]   - Toggle auto-sync (Enable/Disable)
   d [number] - Delete task
   r          - Refresh list
   q/ENTER    - Exit
 ================================
 
+To create new task, run as admin:
+  .\setup-task-scheduler-en.ps1 -RepoPath "C:\path" -Branch "name"
+
 Your choice: _
 ```
 
 **操作说明**：
-- 输入数字（如 `1`）→ 启动/停止任务
-- 输入 `n` 或 `new` → 创建新的同步任务
+- 输入数字（如 `1`）→ 启用/禁用自动同步
 - 输入 `d 2` → 删除第 2 个任务
 - 输入 `r` → 刷新任务列表
 - 按 `ENTER` 或输入 `q` → 退出
 
-### 方法 2: 使用命令行
-
-打开 PowerShell（管理员），运行：
+### 方法 2: 管理现有任务（不需要管理员）
 
 ```powershell
-cd C:\Users\ddw27\Desktop\Claude-Git-Auto-Sync-Windows
+# 查看所有任务
+Get-ScheduledTask | Where-Object {$_.TaskName -like "Git-Auto-Sync*"}
 
-# 创建新的自动同步任务
-.\setup-task-scheduler-en.ps1 `
-  -RepoPath "C:\要同步的目录" `
-  -Branch "分支名" `
-  -TaskName "Git-Auto-Sync-分支名" `
-  -PushIntervalMinutes 10
+# 启用任务
+Enable-ScheduledTask -TaskName "Git-Auto-Sync-分支名"
+
+# 禁用任务
+Disable-ScheduledTask -TaskName "Git-Auto-Sync-分支名"
+
+# 删除任务
+Unregister-ScheduledTask -TaskName "Git-Auto-Sync-分支名"
 ```
-
-**完成！** 脚本会自动：
-1. 初始化 git 仓库（如果不存在）
-2. 创建独立分支
-3. 配置远程仓库
-4. 创建 Windows 任务计划程序
-5. 开始自动同步
 
 ---
 
 ## 📋 使用示例
 
-### 创建新任务
+### 创建新任务（需要管理员权限）
+
+**右键 PowerShell "以管理员身份运行"，然后：**
+
+```powershell
+cd C:\Users\ddw27\Desktop\Claude-Git-Auto-Sync-Windows
+
+# 要自动同步 → 用这个（推荐）
+.\setup-task-scheduler-en.ps1 `
+  -RepoPath "C:\要同步的目录" `
+  -Branch "分支名" `
+  -PushIntervalMinutes 30
+
+# 不要自动同步（只初始化仓库）→ 用这个
+.\git-auto-push-en.ps1 `
+  -RepoPath "C:\要同步的目录" `
+  -Branch "分支名" `
+  -AutoInit -OnceOnly -PushIntervalMinutes 0
+```
+
+**区别**：
+| 脚本 | 自动同步 | 用途 |
+|------|---------|------|
+| setup-task-scheduler-en.ps1 | ✅ 是 | 创建定时任务，自动同步 |
+| git-auto-push-en.ps1 | ❌ 否 | 只初始化，需要手动推送 |
+
+---
+
+### 启用/禁用任务
 
 使用 `MANAGE-TASKS.bat`：
-1. 双击运行 `MANAGE-TASKS.bat`
-2. 输入 `n` 创建新任务
-3. 按提示输入目录路径、分支名、同步间隔
-4. 完成！
-
-### 启动/停止任务
-
-使用 `MANAGE-TASKS.bat`：
-- 输入任务编号（如 `1`）即可切换任务状态
+- 输入任务编号（如 `1`）即可启用/禁用任务
 
 或使用 PowerShell：
 ```powershell
-# 启动
-Start-ScheduledTask -TaskName "Git-Auto-Sync-MyProject"
+# 启用（开始自动同步）
+Enable-ScheduledTask -TaskName "Git-Auto-Sync-MyProject"
 
-# 停止
-Stop-ScheduledTask -TaskName "Git-Auto-Sync-MyProject"
+# 禁用（停止自动同步）
+Disable-ScheduledTask -TaskName "Git-Auto-Sync-MyProject"
 ```
 
 ### 删除任务
