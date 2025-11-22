@@ -9,11 +9,11 @@ param(
     [Parameter(Mandatory=$true)]
     [string]$RepoPath,
 
-    [Parameter(Mandatory=$false)]
-    [string]$Branch = "main",
+    [Parameter(Mandatory=$true)]
+    [string]$Branch,
 
-    [Parameter(Mandatory=$false)]
-    [int]$PushIntervalMinutes = 30,    # Push interval (minutes), default 30 minutes
+    [Parameter(Mandatory=$true)]
+    [int]$PushIntervalMinutes,    # Push interval (minutes)
 
     [Parameter(Mandatory=$false)]
     [switch]$OnceOnly,  # Execute once only, no loop

@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(powershell -ExecutionPolicy Bypass -File \"delete-single-task.ps1\" -TaskName \"Git-Auto-Sync\" -RepoPath \"D:\\TEST\")",
+      "Bash(powershell -Command \"Get-ScheduledTask | Where-Object {$_.TaskName -like ''Git-Auto-Sync*''} | Select-Object TaskName, State | Format-Table -AutoSize\")"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

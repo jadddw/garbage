@@ -120,15 +120,26 @@ if ([string]::IsNullOrEmpty($RepoPath)) {
     Write-Host "================================" -ForegroundColor Cyan
 }
 
-# If parameters provided but incomplete, fill with defaults
-if ([string]::IsNullOrEmpty($Branch)) {
-    $Branch = "main"
-}
-if ([string]::IsNullOrEmpty($TaskName)) {
-    $TaskName = "Git-Auto-Sync"
-}
-if ($PushIntervalMinutes -le 0) {
-    $PushIntervalMinutes = 30
+# If parameters provided but incomplete, show error
+if (-not [string]::IsNullOrEmpty($RepoPath)) {
+    # User provided RepoPath via command line, check if other required params are provided
+    if ([string]::IsNullOrEmpty($Branch)) {
+        Write-Host "ERROR: When using command line parameters, -Branch is required!" -ForegroundColor Red
+        Write-Host "Usage: .\setup-task-scheduler-en.ps1 -RepoPath '...' -Branch '...' -PushIntervalMinutes N" -ForegroundColor Yellow
+        Write-Host "Or run without parameters to use interactive mode" -ForegroundColor Yellow
+        pause
+        exit 1
+    }
+    if ($PushIntervalMinutes -le 0) {
+        Write-Host "ERROR: When using command line parameters, -PushIntervalMinutes must be greater than 0!" -ForegroundColor Red
+        Write-Host "Usage: .\setup-task-scheduler-en.ps1 -RepoPath '...' -Branch '...' -PushIntervalMinutes N" -ForegroundColor Yellow
+        Write-Host "Or run without parameters to use interactive mode" -ForegroundColor Yellow
+        pause
+        exit 1
+    }
+    if ([string]::IsNullOrEmpty($TaskName)) {
+        $TaskName = "Git-Auto-Sync-$Branch"  # Only TaskName can auto-generate
+    }
 }
 
 # Get current script directory
