@@ -213,8 +213,8 @@ __pycache__/
 # !src/
 # !src/**
 "@
-        Write-Log "⚠️ SAFE MODE: All files ignored by default" "WARNING"
-        Write-Log "⚠️ You MUST edit .gitignore to specify what to track!" "WARNING"
+        Write-Log "[!] SAFE MODE: All files ignored by default" "WARNING"
+        Write-Log "[!] You MUST edit .gitignore to specify what to track!" "WARNING"
     } else {
         Write-Log "Creating .gitignore in CONVENIENT MODE (track most files)" "INFO"
 
@@ -288,8 +288,8 @@ logs/
 # TODO: Add additional files/folders to ignore
 # ============================================
 "@
-        Write-Log "✓ CONVENIENT MODE: Most files will be tracked" "INFO"
-        Write-Log "✓ Sensitive files (.env, *.key, etc.) are automatically ignored" "SUCCESS"
+        Write-Log "[OK] CONVENIENT MODE: Most files will be tracked" "INFO"
+        Write-Log "[OK] Sensitive files (.env, *.key, etc.) are automatically ignored" "SUCCESS"
     }
 
     try {
@@ -339,7 +339,7 @@ function Confirm-ExistingRepo {
 
     Write-Host ""
     Write-Host "================================" -ForegroundColor Yellow
-    Write-Host "⚠️ EXISTING GIT REPOSITORY DETECTED" -ForegroundColor Yellow
+    Write-Host "[!] EXISTING GIT REPOSITORY DETECTED" -ForegroundColor Yellow
     Write-Host "================================" -ForegroundColor Yellow
 
     Push-Location $Path
@@ -373,16 +373,16 @@ n        # If already on the target branch, auto-proceed (fix for background tas
         # Check if target branch exists
         $branchExists = git show-ref --verify --quiet "refs/heads/$TargetBranch"
         if ($LASTEXITCODE -eq 0) {
-            Write-Host "✓ Target branch '$TargetBranch' already exists" -ForegroundColor Green
+            Write-Host "[OK] Target branch '$TargetBranch' already exists" -ForegroundColor Green
             Write-Host "  Script will use the existing branch" -ForegroundColor Gray
         } else {
-            Write-Host "⚠️ Target branch '$TargetBranch' does NOT exist" -ForegroundColor Yellow
+            Write-Host "[!] Target branch '$TargetBranch' does NOT exist" -ForegroundColor Yellow
             Write-Host "  Script will create a NEW ORPHAN branch (independent history)" -ForegroundColor Gray
             Write-Host "  This will NOT affect your existing branches" -ForegroundColor Gray
         }
 
         Write-Host ""
-        Write-Host "⚠️ IMPORTANT:" -ForegroundColor Yellow
+        Write-Host "[!] IMPORTANT:" -ForegroundColor Yellow
         Write-Host "  - Auto-sync will switch to branch '$TargetBranch'" -ForegroundColor Yellow
         Write-Host "  - Your working directory will be affected" -ForegroundColor Yellow
         Write-Host "  - Consider backing up your work before continuing" -ForegroundColor Yellow
@@ -504,8 +504,8 @@ function Start-AutoSync {
                 # Check if we need to activate cooldown
                 if ($consecutiveFailures -ge $maxFailuresBeforeCooldown) {
                     $cooldownMinutes = $PushInterval * $cooldownMultiplier
-                    Write-Log "⚠️ Consecutive failures: $consecutiveFailures" "WARNING"
-                    Write-Log "⚠️ Activating cooldown mechanism: waiting $cooldownMinutes minutes instead of $PushInterval" "WARNING"
+                    Write-Log "[!] Consecutive failures: $consecutiveFailures" "WARNING"
+                    Write-Log "[!] Activating cooldown mechanism: waiting $cooldownMinutes minutes instead of $PushInterval" "WARNING"
 
                     $timeSinceLastSuccess = (Get-Date) - $lastSuccessTime
                     Write-Log "Time since last successful push: $([math]::Round($timeSinceLastSuccess.TotalHours, 1)) hours" "WARNING"
@@ -536,7 +536,7 @@ function Start-AutoSync {
 
             if ($consecutiveFailures -ge $maxFailuresBeforeCooldown) {
                 $cooldownMinutes = $PushInterval * $cooldownMultiplier
-                Write-Log "⚠️ Error cooldown activated: waiting $cooldownMinutes minutes" "WARNING"
+                Write-Log "[!] Error cooldown activated: waiting $cooldownMinutes minutes" "WARNING"
                 Start-Sleep -Seconds ($cooldownMinutes * 60)
                 $consecutiveFailures = 0
             } else {
@@ -551,7 +551,7 @@ try {
     Write-Log "================================" "INFO"
     Write-Log "Git Auto Sync v3.0 Initializing" "INFO"
     if ($SafeMode) {
-        Write-Log "🛡️ SAFE MODE ENABLED" "WARNING"
+        Write-Log "[SAFE] SAFE MODE ENABLED" "WARNING"
     }
     Write-Log "================================" "INFO"
 

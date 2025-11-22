@@ -66,9 +66,9 @@ function Show-Tasks {
         }
 
         # Status icon
-        $statusIcon = if ($task.State -eq "Running") { "[OK]" }
-                     elseif ($task.State -eq "Ready") { "[--]" }
-                     else { "[X]" }
+        $statusIcon = if ($task.State -eq "Disabled") { "[OFF]" }
+                     elseif ($task.State -eq "Ready" -or $task.State -eq "Running") { "[ON]" }
+                     else { "[?]" }
 
         Write-Host "[$index] " -NoNewline -ForegroundColor Cyan
         Write-Host "$($task.TaskName)" -ForegroundColor White
@@ -79,7 +79,7 @@ function Show-Tasks {
         Write-Host "    Interval: " -NoNewline -ForegroundColor Gray
         Write-Host "$interval" -ForegroundColor White
         Write-Host "    Status: " -NoNewline -ForegroundColor Gray
-        Write-Host "$($task.State) $statusIcon" -ForegroundColor $(if ($task.State -eq "Running") { "Green" } else { "Yellow" })
+        Write-Host "$($task.State) $statusIcon" -ForegroundColor $(if ($task.State -eq "Disabled") { "Yellow" } else { "Green" })
         Write-Host ""
 
         $taskList += @{
@@ -94,7 +94,7 @@ function Show-Tasks {
     return $taskList
 }
 
-# Function: Toggle task state
+# Function: Toggle task state (Enable/Disable)
 function Toggle-TaskState {
     param(
         [string]$TaskName,
@@ -102,12 +102,17 @@ function Toggle-TaskState {
     )
 
     try {
-        if ($CurrentState -eq "Running") {
-            Stop-ScheduledTask -TaskName $TaskName
-            Write-Host "[OK] Task stopped: $TaskName" -ForegroundColor Green
+        # Check if task is disabled
+        $task = Get-ScheduledTask -TaskName $TaskName
+
+        if ($task.State -eq "Disabled") {
+            # Enable the task
+            Enable-ScheduledTask -TaskName $TaskName | Out-Null
+            Write-Host "[OK] Task enabled (auto-sync activated): $TaskName" -ForegroundColor Green
         } else {
-            Start-ScheduledTask -TaskName $TaskName
-            Write-Host "[OK] Task started: $TaskName" -ForegroundColor Green
+            # Disable the task
+            Disable-ScheduledTask -TaskName $TaskName | Out-Null
+            Write-Host "[OK] Task disabled (auto-sync stopped): $TaskName" -ForegroundColor Yellow
         }
         Start-Sleep -Seconds 1
         return $true
@@ -233,7 +238,7 @@ while ($true) {
 
     Write-Host "================================" -ForegroundColor Cyan
     Write-Host "Commands:" -ForegroundColor Yellow
-    Write-Host "  [number]   - Toggle task state (Start/Stop)" -ForegroundColor White
+    Write-Host "  [number]   - Toggle auto-sync (Enable/Disable)" -ForegroundColor White
     Write-Host "  n/new      - Create new sync task" -ForegroundColor Green
     Write-Host "  d [number] - Delete task" -ForegroundColor Red
     Write-Host "  r          - Refresh list" -ForegroundColor White

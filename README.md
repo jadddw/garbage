@@ -34,13 +34,13 @@ Found 2 task(s):
     Repository: C:\Users\ddw27\Desktop\16421574
     Branch: 16421574
     Interval: 1 min
-    Status: Running ✅
+    Status: Running [OK]
 
 [2] Git-Auto-Sync-Deployment
     Repository: C:\Users\ddw27\Desktop\Claude-Git-Auto-Sync-Windows
     Branch: deployment
     Interval: 10 min
-    Status: Ready ⏸️
+    Status: Ready [--]
 
 ================================
 Commands:
@@ -154,6 +154,15 @@ Get-ScheduledTask | Where-Object {$_.TaskName -like "Git-Auto-Sync*"}
 ### Q6: 推送到哪个仓库？
 **A**: 默认推送到 `https://github.com/jadddw/garbage.git`
 
+**⚠️ 重要：请改成你自己的仓库！**
+
+**修改方法**：
+1. 打开 `git-auto-push-en.ps1`
+2. 找到第 22 行：`[string]$RemoteUrl = "https://github.com/jadddw/garbage.git",`
+3. 改成你的仓库地址：`[string]$RemoteUrl = "https://github.com/你的用户名/你的仓库.git",`
+
+详细说明请查看：`⚠️重要配置提醒.md`
+
 ### Q7: 如何查看任务日志？
 **A**: 打开任务计划程序（Task Scheduler），找到对应任务，查看"历史记录"。
 
@@ -198,6 +207,8 @@ Claude-Git-Auto-Sync-Windows/
 ### v3.0.1 (2025-11-22)
 - ✅ **新增交互式任务管理器** - `MANAGE-TASKS.bat`
 - ✅ **修复后台任务同步问题** - 移除阻塞式用户确认
+- ✅ **修复编码问题** - 将所有 emoji 替换为 ASCII 字符，解决 PowerShell 乱码
+- ✅ **添加配置提醒文档** - 说明如何修改 Git 仓库地址
 - ✅ **简化文档结构** - 分离用户文档和技术文档
 
 ### v3.0 (2025-11-22)

@@ -61,9 +61,9 @@ Write-Host "  Branch: $Branch" -ForegroundColor White
 Write-Host "  Task Name: $TaskName" -ForegroundColor White
 Write-Host "  Push Interval: $PushIntervalMinutes minutes" -ForegroundColor White
 if ($SafeMode) {
-    Write-Host "  🛡️ Safe Mode: ENABLED (default ignore all files)" -ForegroundColor Yellow
+    Write-Host "  [SAFE] Safe Mode: ENABLED (default ignore all files)" -ForegroundColor Yellow
 } else {
-    Write-Host "  ✓ Convenient Mode: Track most files (ignore sensitive files)" -ForegroundColor Cyan
+    Write-Host "  [CONV] Convenient Mode: Track most files (ignore sensitive files)" -ForegroundColor Cyan
 }
 Write-Host ""
 
