@@ -356,6 +356,11 @@ function Confirm-ExistingRepo {
             $remoteUrl = "(no remote configured)"
         }
 
+n        # If already on the target branch, auto-proceed (fix for background task issue)
+        if ($currentBranch -eq $TargetBranch) {
+            Write-Log "Already on target branch '$TargetBranch', proceeding automatically" "INFO"
+            return $true
+        }
         # Show repository info
         Write-Host ""
         Write-Host "Repository Information:" -ForegroundColor Cyan
@@ -592,12 +597,12 @@ try {
         Write-Log "Git repository detected" "SUCCESS"
 
         # NEW: Confirm with user before proceeding with existing repo
-        if ($AutoInit) {
-            if (-not (Confirm-ExistingRepo -Path $RepoPath -TargetBranch $Branch)) {
-                Write-Log "User cancelled operation" "WARNING"
-                exit 0
-            }
-        }
+#         if ($AutoInit) {
+#             if (-not (Confirm-ExistingRepo -Path $RepoPath -TargetBranch $Branch)) {
+#                 Write-Log "User cancelled operation" "WARNING"
+#                 exit 0
+#             }
+#         }
 
         # Ensure remote origin is set correctly
         if (-not (Set-RemoteOrigin -Path $RepoPath -RemoteUrl $RemoteUrl)) {
