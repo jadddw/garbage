@@ -66,9 +66,9 @@ function Show-Tasks {
         }
 
         # Status icon
-        $statusIcon = if ($task.State -eq "Running") { "✅" }
-                     elseif ($task.State -eq "Ready") { "⏸️" }
-                     else { "❌" }
+        $statusIcon = if ($task.State -eq "Running") { "[OK]" }
+                     elseif ($task.State -eq "Ready") { "[--]" }
+                     else { "[X]" }
 
         Write-Host "[$index] " -NoNewline -ForegroundColor Cyan
         Write-Host "$($task.TaskName)" -ForegroundColor White
@@ -104,16 +104,16 @@ function Toggle-TaskState {
     try {
         if ($CurrentState -eq "Running") {
             Stop-ScheduledTask -TaskName $TaskName
-            Write-Host "✅ Task stopped: $TaskName" -ForegroundColor Green
+            Write-Host "[OK] Task stopped: $TaskName" -ForegroundColor Green
         } else {
             Start-ScheduledTask -TaskName $TaskName
-            Write-Host "✅ Task started: $TaskName" -ForegroundColor Green
+            Write-Host "[OK] Task started: $TaskName" -ForegroundColor Green
         }
         Start-Sleep -Seconds 1
         return $true
     }
     catch {
-        Write-Host "❌ Error: $($_.Exception.Message)" -ForegroundColor Red
+        Write-Host "[ERROR] Error: $($_.Exception.Message)" -ForegroundColor Red
         Start-Sleep -Seconds 2
         return $false
     }
@@ -124,7 +124,7 @@ function Remove-SyncTask {
     param([string]$TaskName)
 
     Write-Host ""
-    Write-Host "⚠️  WARNING: This will delete the task:" -ForegroundColor Yellow
+    Write-Host "[!] WARNING: This will delete the task:" -ForegroundColor Yellow
     Write-Host "    $TaskName" -ForegroundColor White
     Write-Host ""
     $confirm = Read-Host "Are you sure? (Y/N)"
@@ -132,12 +132,12 @@ function Remove-SyncTask {
     if ($confirm -eq 'Y' -or $confirm -eq 'y') {
         try {
             Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false
-            Write-Host "✅ Task deleted: $TaskName" -ForegroundColor Green
+            Write-Host "[OK] Task deleted: $TaskName" -ForegroundColor Green
             Start-Sleep -Seconds 1
             return $true
         }
         catch {
-            Write-Host "❌ Error: $($_.Exception.Message)" -ForegroundColor Red
+            Write-Host "[ERROR] Error: $($_.Exception.Message)" -ForegroundColor Red
             Start-Sleep -Seconds 2
             return $false
         }
@@ -159,7 +159,7 @@ function New-SyncTask {
     $repoPath = Read-Host "Enter the directory path to sync"
 
     if (-not (Test-Path $repoPath)) {
-        Write-Host "❌ Path does not exist: $repoPath" -ForegroundColor Red
+        Write-Host "[ERROR] Path does not exist: $repoPath" -ForegroundColor Red
         Start-Sleep -Seconds 2
         return
     }
@@ -196,12 +196,12 @@ function New-SyncTask {
         try {
             & $setupScript -RepoPath $repoPath -Branch $branch -TaskName $taskName -PushIntervalMinutes $interval
             Write-Host ""
-            Write-Host "✅ Task created successfully!" -ForegroundColor Green
+            Write-Host "[OK] Task created successfully!" -ForegroundColor Green
             Write-Host "   Task Name: $taskName" -ForegroundColor White
             Write-Host "   Interval: $interval minutes" -ForegroundColor White
         }
         catch {
-            Write-Host "❌ Error: $($_.Exception.Message)" -ForegroundColor Red
+            Write-Host "[ERROR] Error: $($_.Exception.Message)" -ForegroundColor Red
         }
     } else {
         # Only initialize repository, no auto-sync
@@ -211,11 +211,11 @@ function New-SyncTask {
         try {
             & $autoSyncScript -RepoPath $repoPath -Branch $branch -AutoInit -OnceOnly -PushIntervalMinutes 0
             Write-Host ""
-            Write-Host "✅ Repository initialized successfully!" -ForegroundColor Green
+            Write-Host "[OK] Repository initialized successfully!" -ForegroundColor Green
             Write-Host "   No auto-sync task created." -ForegroundColor Yellow
         }
         catch {
-            Write-Host "❌ Error: $($_.Exception.Message)" -ForegroundColor Red
+            Write-Host "[ERROR] Error: $($_.Exception.Message)" -ForegroundColor Red
         }
     }
 
