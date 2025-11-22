@@ -615,6 +615,18 @@ try {
             Write-Log "Failed to switch to branch: $Branch" "ERROR"
             exit 1
         }
+
+        # Ensure .gitignore exists (even for existing repos)
+        $gitignorePath = Join-Path $RepoPath ".gitignore"
+        if (-not (Test-Path $gitignorePath)) {
+            Write-Log ".gitignore not found, creating..." "INFO"
+            if (-not (Initialize-GitIgnore -Path $RepoPath -UseSafeMode $SafeMode)) {
+                Write-Log "Failed to create .gitignore" "WARNING"
+                # Not fatal, continue
+            }
+        } else {
+            Write-Log ".gitignore already exists" "INFO"
+        }
     }
 
     # Start auto sync
