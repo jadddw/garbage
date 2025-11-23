@@ -2,12 +2,13 @@
 # Git Auto Sync - Task Manager
 # ============================================
 # Comprehensive management tool for Git auto-sync tasks
-# Features: List, Remove, Remove + Clean Git
+# Features: List, Delete (removes task + cleans local Git)
+# Note: To pause syncing without deleting, use Stop-ScheduledTask
 # ============================================
 
 param(
     [Parameter(Mandatory=$false)]
-    [string]$Action = "",  # list, remove, remove-clean
+    [string]$Action = "",  # list, delete
 
     [Parameter(Mandatory=$false)]
     [string]$TaskName = ""
@@ -114,7 +115,7 @@ function Remove-TaskAndCleanGit {
 
     Write-Host ""
     Write-Host "========================================" -ForegroundColor Red
-    Write-Host " Complete Removal (Task + Git Repository)" -ForegroundColor Red
+    Write-Host " Delete Task and Clean Git Repository" -ForegroundColor Red
     Write-Host "========================================" -ForegroundColor Red
     Write-Host ""
 
@@ -201,14 +202,17 @@ function Remove-TaskAndCleanGit {
 
         Write-Host ""
         Write-Host "========================================" -ForegroundColor Green
-        Write-Host " Complete Removal Successful!" -ForegroundColor Green
+        Write-Host " Deletion Complete!" -ForegroundColor Green
         Write-Host "========================================" -ForegroundColor Green
         Write-Host ""
-        Write-Host "  ✓ Task deleted" -ForegroundColor Green
-        Write-Host "  ✓ Git repository cleaned" -ForegroundColor Green
+        Write-Host "  ✓ Scheduled task deleted" -ForegroundColor Green
+        Write-Host "  ✓ Local Git repository cleaned" -ForegroundColor Green
         Write-Host "  ✓ Directory converted to normal folder" -ForegroundColor Green
+        Write-Host "  ✓ Your files are safe (kept)" -ForegroundColor Green
         Write-Host ""
         Write-Host "  Location: $repoPath" -ForegroundColor Cyan
+        Write-Host ""
+        Write-Host "Note: Remote repository on GitHub is unchanged" -ForegroundColor Gray
         Write-Host ""
 
         return $true
