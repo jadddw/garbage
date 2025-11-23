@@ -1,0 +1,52 @@
+# Git Auto Sync v3.1 - Auto-generated (SAFE MODE)
+# Default: Track core script files and documentation only
+
+# Ignore everything first
+*
+*/
+
+# === Always Ignore (Both Modes) ===
+.git/
+.vscode/
+.idea/
+node_modules/
+__pycache__/
+temp/
+*.log
+*.tmp
+*.bak
+
+# ============================================
+# Core Files (Automatically Tracked)
+# ============================================
+
+# Keep .gitignore itself
+!.gitignore
+
+# ============================================
+# Git Auto Sync System Files (DO NOT TRACK)
+# ============================================
+# .sync.lock is a temporary lock file created during sync
+# It should NEVER be tracked by Git
+.sync.lock
+
+# Track all PowerShell scripts
+!*.ps1
+
+# Track all batch files
+!*.bat
+
+# Track all VBS scripts
+!*.vbs
+
+# Track all documentation
+!*.md
+
+# ============================================
+# TODO: Add MORE files/folders if needed
+# ============================================
+# Examples:
+# !my-project/
+# !my-project/**
+# !src/
+# !src/**
