@@ -1,5 +1,6 @@
 # ============================================
 # Git Auto Sync - Error-Safe Task Setup
+# Version: v3.2-ATOMIC-LOCK (2025-11-23)
 # ============================================
 # Enhanced with automatic cleanup on failure
 # If ANY step fails, task will be deleted automatically
@@ -99,6 +100,7 @@ if (-not $isAdmin) {
 
 Write-Host "================================" -ForegroundColor Cyan
 Write-Host "Git Auto Sync - Task Scheduler Setup" -ForegroundColor Cyan
+Write-Host "Version: v3.2-ATOMIC-LOCK" -ForegroundColor Gray
 Write-Host "================================" -ForegroundColor Cyan
 Write-Host ""
 
@@ -106,7 +108,7 @@ Write-Host ""
 # Interactive Configuration Mode
 # ============================================
 if ([string]::IsNullOrEmpty($RepoPath)) {
-    Write-Host "🔧 Interactive Configuration Mode" -ForegroundColor Cyan
+    Write-Host "[Interactive Configuration Mode]" -ForegroundColor Cyan
     Write-Host ""
 
     # Step 1: Repository Path
@@ -254,7 +256,9 @@ try {
     Write-Host ""
     Write-Host "[1/4] Creating task action..." -ForegroundColor Yellow
 
-    $scriptArguments = "`"$autoSyncScript`" -RepoPath `"$RepoPath`" -Branch `"$Branch`" -PushIntervalMinutes $PushIntervalMinutes -AutoInit"
+    # IMPORTANT: Use -OnceOnly to prevent process accumulation
+    # Task Scheduler will trigger the script repeatedly, but each execution should exit after one sync
+    $scriptArguments = "`"$autoSyncScript`" -RepoPath `"$RepoPath`" -Branch `"$Branch`" -PushIntervalMinutes 0 -AutoInit -OnceOnly"
     if ($SafeMode) {
         $scriptArguments += " -SafeMode"
     }
@@ -271,7 +275,9 @@ try {
 try {
     Write-Host "[2/4] Creating trigger..." -ForegroundColor Yellow
 
-    $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes $PushIntervalMinutes)
+    # RepetitionDuration: Use a large but valid value (10000 days ≈ 27 years)
+    # Cannot use [TimeSpan]::MaxValue as it exceeds XML schema limits
+    $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes $PushIntervalMinutes) -RepetitionDuration (New-TimeSpan -Days 10000)
 
     Write-Host "      [OK] Trigger created" -ForegroundColor Green
 } catch {

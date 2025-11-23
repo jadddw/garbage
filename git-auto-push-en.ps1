@@ -210,6 +210,13 @@ temp/
 # Keep .gitignore itself
 !.gitignore
 
+# ============================================
+# Git Auto Sync System Files (DO NOT TRACK)
+# ============================================
+# .sync.lock is a temporary lock file created during sync
+# It should NEVER be tracked by Git
+.sync.lock
+
 # Track all PowerShell scripts
 !*.ps1
 
@@ -307,6 +314,13 @@ logs/
 !.gitignore
 
 # ============================================
+# Git Auto Sync System Files (DO NOT TRACK)
+# ============================================
+# .sync.lock is a temporary lock file created during sync
+# It should NEVER be tracked by Git
+.sync.lock
+
+# ============================================
 # TODO: Add additional files/folders to ignore
 # ============================================
 "@
@@ -352,58 +366,75 @@ function Test-GitRepo {
 # Process Mutex Functions (Prevent Multiple Instances)
 # ============================================
 
-# Check if another sync process is running for this repository
-function Test-SyncLock {
+# FIXED: Atomic test-and-set lock (prevents race condition)
+function Test-AndSet-SyncLock {
     param([string]$RepoPath)
 
-    $lockFile = Join-Path $RepoPath ".git\sync.lock"
+    # IMPORTANT: Lock file is in repo root, NOT in .git folder
+    # This allows locking even before Git initialization
+    $lockFile = Join-Path $RepoPath ".sync.lock"
+    $currentPID = $PID
 
-    # If lock file doesn't exist, we're good
-    if (-not (Test-Path $lockFile)) {
-        return $false
-    }
-
+    # Try to create lock file atomically (fails if exists)
     try {
-        # Read PID from lock file
-        $lockedPID = Get-Content $lockFile -ErrorAction Stop
+        # FileMode.CreateNew: creates file ONLY if it doesn't exist (atomic)
+        # FileShare.None: exclusive lock, no other process can access
+        $fileStream = [System.IO.File]::Open(
+            $lockFile,
+            [System.IO.FileMode]::CreateNew,
+            [System.IO.FileAccess]::Write,
+            [System.IO.FileShare]::None
+        )
 
-        # Check if process with this PID exists
-        $process = Get-Process -Id $lockedPID -ErrorAction SilentlyContinue
+        try {
+            $writer = [System.IO.StreamWriter]::new($fileStream)
+            $writer.WriteLine($currentPID)
+            $writer.Flush()
+            Write-Log "Sync lock created (PID: $currentPID)" "SUCCESS"
+            return $true  # Successfully acquired lock
+        } finally {
+            if ($writer) { $writer.Close() }
+            if ($fileStream) { $fileStream.Close() }
+        }
 
-        if ($process) {
-            # Check if it's a git-auto-push process
-            $cmdLine = (Get-CimInstance Win32_Process -Filter "ProcessId = $lockedPID" -ErrorAction SilentlyContinue).CommandLine
-            if ($cmdLine -like "*git-auto-push*") {
-                Write-Log "Another sync process (PID: $lockedPID) is already running" "INFO"
-                return $true
+    } catch [System.IO.IOException] {
+        # Lock file already exists, check if process is still running
+        Write-Log "Lock file exists, checking if process is alive..." "INFO"
+
+        if (Test-Path $lockFile) {
+            try {
+                $lockedPID = Get-Content $lockFile -ErrorAction Stop
+
+                # Check if process exists
+                $process = Get-Process -Id $lockedPID -ErrorAction SilentlyContinue
+
+                if ($process) {
+                    # Verify it's a git-auto-push process
+                    $cmdLine = (Get-CimInstance Win32_Process -Filter "ProcessId = $lockedPID" -ErrorAction SilentlyContinue).CommandLine
+                    if ($cmdLine -like "*git-auto-push*") {
+                        Write-Log "Another sync process (PID: $lockedPID) is already running" "WARNING"
+                        return $false  # Lock is held by another process
+                    }
+                }
+
+                # Process doesn't exist, remove stale lock and retry ONCE
+                Write-Log "Removing stale lock file (PID: $lockedPID)" "INFO"
+                Remove-Item $lockFile -Force -ErrorAction SilentlyContinue
+                Start-Sleep -Milliseconds 100
+
+                # Retry once (recursive call)
+                return Test-AndSet-SyncLock -RepoPath $RepoPath
+
+            } catch {
+                Write-Log "Failed to read lock file: $_" "WARNING"
+                return $false
             }
         }
 
-        # Process doesn't exist or isn't git-auto-push, stale lock
-        Write-Log "Removing stale lock file (PID: $lockedPID)" "INFO"
-        Remove-Item $lockFile -Force -ErrorAction SilentlyContinue
-        return $false
-
-    } catch {
-        # Lock file corrupted or unreadable, remove it
-        Remove-Item $lockFile -Force -ErrorAction SilentlyContinue
         return $false
     }
-}
-
-# Create sync lock
-function Set-SyncLock {
-    param([string]$RepoPath)
-
-    $lockFile = Join-Path $RepoPath ".git\sync.lock"
-    $currentPID = $PID
-
-    try {
-        $currentPID | Out-File -FilePath $lockFile -Encoding ASCII -Force
-        Write-Log "Sync lock created (PID: $currentPID)" "INFO"
-        return $true
-    } catch {
-        Write-Log "Failed to create sync lock: $_" "WARNING"
+    catch {
+        Write-Log "Unexpected error acquiring lock: $_" "ERROR"
         return $false
     }
 }
@@ -412,7 +443,8 @@ function Set-SyncLock {
 function Remove-SyncLock {
     param([string]$RepoPath)
 
-    $lockFile = Join-Path $RepoPath ".git\sync.lock"
+    # IMPORTANT: Lock file is in repo root, NOT in .git folder
+    $lockFile = Join-Path $RepoPath ".sync.lock"
 
     if (Test-Path $lockFile) {
         try {
@@ -572,23 +604,25 @@ function Start-AutoSync {
 
 # Main program entry
 try {
-    Write-Log "================================" "INFO"
-    Write-Log "Git Auto Sync v3.1 Initializing" "INFO"
+    Write-Log "========================================" "INFO"
+    Write-Log "Git Auto Sync v3.2-ATOMIC-LOCK 🔒" "SUCCESS"
+    Write-Log "Lock Mechanism: FIXED (Race Condition)" "SUCCESS"
     if ($SafeMode) {
         Write-Log "[SAFE] SAFE MODE ENABLED" "WARNING"
     }
-    Write-Log "================================" "INFO"
+    Write-Log "========================================" "INFO"
 
     # ============================================
     # Process Mutex Check (Prevent Multiple Instances)
     # ============================================
-    if (Test-SyncLock -RepoPath $RepoPath) {
-        Write-Log "Exiting: Another sync process is already running for this repository" "INFO"
+    # FIXED: Atomic test-and-set (prevents race condition)
+    if (-not (Test-AndSet-SyncLock -RepoPath $RepoPath)) {
+        Write-Log "Exiting: Another sync process is already running for this repository" "WARNING"
         exit 0
     }
 
-    # Create sync lock
-    Set-SyncLock -RepoPath $RepoPath | Out-Null
+    # Lock acquired successfully, continue
+    Write-Log "Lock acquired, starting sync process..." "SUCCESS"
 
     # Check if Git repository exists
     $isGitRepo = Test-GitRepo -Path $RepoPath

@@ -17,10 +17,35 @@ param(
 $ErrorActionPreference = 'Stop'
 
 # Version identifier
-$SCRIPT_VERSION = "v3.1.1-2025-11-23-fix"
+$SCRIPT_VERSION = "v3.2-ATOMIC-LOCK-2025-11-23"
+
+# Setup logging
+$LogFile = Join-Path $PSScriptRoot "manage-tasks-DEBUG.log"
+function Write-Log {
+    param(
+        [string]$Message,
+        [string]$Color = "White"
+    )
+    $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
+    $logMessage = "[$timestamp] $Message"
+
+    # Write to file
+    Add-Content -Path $LogFile -Value $logMessage -Encoding UTF8
+
+    # Write to console with color
+    Write-Host $Message -ForegroundColor $Color
+}
+
+# Initialize log file
+"" | Out-File -FilePath $LogFile -Encoding UTF8
+Write-Log "=== Git Auto Sync Manager Started ===" "Cyan"
+Write-Log "Version: $SCRIPT_VERSION" "Gray"
+Write-Log "Log file: $LogFile" "Gray"
+Write-Log "" "White"
 
 # Show loading indicator
 Write-Host "Loading Git Auto Sync Manager... [$SCRIPT_VERSION]" -ForegroundColor Gray
+Write-Host "Debug log: $LogFile" -ForegroundColor DarkGray
 
 # Check administrator privileges
 $isAdmin = ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -69,10 +94,23 @@ function Get-TaskInfo {
         $branch = "Unknown"
     }
 
-    if ($arguments -match '-PushIntervalMinutes\s+(\d+)') {
-        $interval = $matches[1]
+    # Get interval from Task Scheduler trigger (real interval)
+    # NOT from script parameter (which is 0 with -OnceOnly design)
+    $trigger = $task.Triggers[0]
+    if ($trigger.Repetition.Interval) {
+        # Parse interval like "PT1M" (1 minute) or "PT30M" (30 minutes)
+        if ($trigger.Repetition.Interval -match 'PT(\d+)M') {
+            $interval = $matches[1]
+        } else {
+            $interval = "Unknown"
+        }
     } else {
-        $interval = "Unknown"
+        # Fallback to script parameter if no repetition
+        if ($arguments -match '-PushIntervalMinutes\s+(\d+)') {
+            $interval = $matches[1]
+        } else {
+            $interval = "Unknown"
+        }
     }
 
     return @{
@@ -219,7 +257,8 @@ function Remove-TaskAndCleanGit {
 
         # Step 2: Kill related processes using lock file (precise targeting)
         Write-Host "[2/4] Checking for running processes..." -ForegroundColor Yellow
-        $lockFile = Join-Path $repoPath ".git\sync.lock"
+        # IMPORTANT: Lock file is in repo root, NOT in .git folder
+        $lockFile = Join-Path $repoPath ".sync.lock"
         $killedCount = 0
 
         if (Test-Path $lockFile) {
@@ -352,7 +391,8 @@ function Toggle-TaskState {
             Write-Host ""
 
             # Clean up any zombie locks/processes before enabling
-            $lockFile = Join-Path $repoPath ".git\sync.lock"
+            # IMPORTANT: Lock file is in repo root, NOT in .git folder
+            $lockFile = Join-Path $repoPath ".sync.lock"
             if (Test-Path $lockFile) {
                 Write-Host "[!] Found stale lock file, cleaning up..." -ForegroundColor Yellow
                 try {
@@ -389,116 +429,214 @@ function Toggle-TaskState {
 
         } else {
             # Disable the task
-            Write-Host "Action: Disable task '$Name' and stop processes" -ForegroundColor Yellow
-            Write-Host "Will stop syncing for: $repoPath" -ForegroundColor Gray
-            Write-Host ""
+            Write-Log "Action: Disable task '$Name' and stop processes" "Yellow"
+            Write-Log "Will stop syncing for: $repoPath" "Gray"
+            Write-Log "" "White"
+            Write-Log "=== DEBUG LOG START ===" "Cyan"
 
             # Stop task if running
+            Write-Log "[STEP 1] Checking task state..." "Cyan"
+            Write-Log "  Task State: $($info.State)" "Gray"
             if ($info.State -eq 'Running') {
+                Write-Log "  -> Task is Running, stopping it..." "Gray"
                 Stop-ScheduledTask -TaskName $Name -ErrorAction SilentlyContinue
-                Write-Host "[OK] Stopped running task '$Name'" -ForegroundColor Green
+                Write-Log "  -> [OK] Stop-ScheduledTask executed" "Green"
+            } else {
+                Write-Log "  -> Task is NOT Running, skip Stop-ScheduledTask" "Gray"
             }
 
             # Disable task
+            Write-Log "[STEP 2] Disabling task..." "Cyan"
             Disable-ScheduledTask -TaskName $Name | Out-Null
-            Write-Host "[OK] Task '$Name' disabled" -ForegroundColor Green
+            Write-Log "  -> [OK] Disable-ScheduledTask executed" "Green"
+
+            # Verify task is disabled
+            $verifyTask = Get-ScheduledTask -TaskName $Name
+            Write-Log "  -> Verified State: $($verifyTask.State)" "Gray"
 
             # Kill related processes using lock file (precise targeting)
-            Write-Host "Checking for processes syncing: $repoPath" -ForegroundColor Yellow
-            $lockFile = Join-Path $repoPath ".git\sync.lock"
+            Write-Log "[STEP 3] Looking for background processes..." "Cyan"
+            # IMPORTANT: Lock file is in repo root, NOT in .git folder
+            $lockFile = Join-Path $repoPath ".sync.lock"
+            Write-Log "  Lock file path: $lockFile" "Gray"
             $killedCount = 0
 
             # Validate repository path exists
+            Write-Log "[STEP 4] Checking repository path..." "Cyan"
+            Write-Log "  Repository: $repoPath" "Gray"
             if (-not (Test-Path $repoPath)) {
-                Write-Host "Warning: Repository path not found: $repoPath" -ForegroundColor Yellow
-                Write-Host "Cannot verify process lock" -ForegroundColor Gray
-            }
-            elseif (Test-Path $lockFile) {
-                try {
-                    # Read PID from lock file
-                    $lockedPID = Get-Content $lockFile -ErrorAction Stop
-                    Write-Host "Lock file found for '$Name': PID $lockedPID" -ForegroundColor Gray
+                Write-Log "  -> ERROR: Repository path NOT found!" "Red"
+                Write-Log "  -> Cannot verify process lock" "Red"
+            } else {
+                Write-Log "  -> [OK] Repository exists" "Green"
 
-                    # Verify process exists
-                    $process = Get-Process -Id $lockedPID -ErrorAction SilentlyContinue
+                Write-Log "[STEP 5] Checking lock file..." "Cyan"
+                if (Test-Path $lockFile) {
+                    Write-Log "  -> [FOUND] Lock file exists!" "Yellow"
 
-                    if ($process) {
-                        # Verify it's a git-auto-push process
-                        $cmdLine = (Get-CimInstance Win32_Process -Filter "ProcessId = $lockedPID" -ErrorAction SilentlyContinue).CommandLine
+                    try {
+                        # Read PID from lock file
+                        $lockedPID = Get-Content $lockFile -ErrorAction Stop
+                        Write-Log "  -> Lock file content (PID): $lockedPID" "Gray"
 
-                        if ($cmdLine -like "*git-auto-push*") {
-                            # Triple-check: verify the process is for THIS specific task's repository
-                            if ($cmdLine -like "*$repoPath*") {
-                                # Try Stop-Process first
-                                $processKilled = $false
-                                try {
-                                    Stop-Process -Id $lockedPID -Force -ErrorAction Stop
-                                    $processKilled = $true
-                                    Write-Host "[OK] Killed sync process for task '$Name' (PID: $lockedPID)" -ForegroundColor Green
-                                    Write-Host "      Repository: $repoPath" -ForegroundColor Gray
-                                    $killedCount++
-                                } catch {
-                                    Write-Host "[!] Stop-Process failed: $_" -ForegroundColor Yellow
-                                    Write-Host "Trying stronger method (WMIC)..." -ForegroundColor Yellow
+                        # Verify process exists
+                        Write-Log "[STEP 6] Checking if process exists..." "Cyan"
+                        $process = Get-Process -Id $lockedPID -ErrorAction SilentlyContinue
 
-                                    # Try WMIC as fallback
+                        if ($process) {
+                            Write-Log "  -> [FOUND] Process exists! Name: $($process.Name), ID: $($process.Id)" "Yellow"
+
+                            # Verify it's a git-auto-push process
+                            Write-Log "[STEP 7] Verifying process command line..." "Cyan"
+                            $cmdLine = (Get-CimInstance Win32_Process -Filter "ProcessId = $lockedPID" -ErrorAction SilentlyContinue).CommandLine
+                            Write-Log "  -> Command line: $cmdLine" "Gray"
+
+                            if ($cmdLine -like "*git-auto-push*") {
+                                Write-Log "  -> [OK] This is a git-auto-push process" "Green"
+
+                                # Triple-check: verify the process is for THIS specific task's repository
+                                Write-Log "[STEP 8] Verifying repository match..." "Cyan"
+                                Write-Log "  -> Expected repo: $repoPath" "Gray"
+                                if ($cmdLine -like "*$repoPath*") {
+                                    Write-Log "  -> [MATCH] Process is for THIS repository" "Green"
+
+                                    # Try Stop-Process first
+                                    Write-Log "[STEP 9] Attempting to kill process..." "Cyan"
+                                    $processKilled = $false
                                     try {
-                                        $wmicResult = & wmic process where "ProcessId=$lockedPID" delete 2>&1
-                                        if ($LASTEXITCODE -eq 0) {
+                                        Write-Log "  -> Trying Stop-Process -Id $lockedPID -Force" "Gray"
+                                        Stop-Process -Id $lockedPID -Force -ErrorAction Stop
+                                        Start-Sleep -Milliseconds 500
+
+                                        # Verify process is gone
+                                        $stillAlive = Get-Process -Id $lockedPID -ErrorAction SilentlyContinue
+                                        if (-not $stillAlive) {
                                             $processKilled = $true
-                                            Write-Host "[OK] Killed process with WMIC (PID: $lockedPID)" -ForegroundColor Green
+                                            Write-Log "  -> [SUCCESS] Process killed with Stop-Process" "Green"
                                             $killedCount++
                                         } else {
-                                            Write-Host "[!] WMIC also failed" -ForegroundColor Red
+                                            Write-Log "  -> [FAIL] Process still alive after Stop-Process!" "Red"
                                         }
                                     } catch {
-                                        Write-Host "[!] WMIC failed: $_" -ForegroundColor Red
+                                        Write-Log "  -> [EXCEPTION] Stop-Process failed: $_" "Red"
                                     }
-                                }
 
-                                if (-not $processKilled) {
-                                    Write-Host "" -ForegroundColor Red
-                                    Write-Host "======================================" -ForegroundColor Red
-                                    Write-Host " FAILED TO KILL PROCESS!" -ForegroundColor Red
-                                    Write-Host "======================================" -ForegroundColor Red
-                                    Write-Host "Process PID $lockedPID is still running" -ForegroundColor Red
-                                    Write-Host "Manual steps required:" -ForegroundColor Yellow
-                                    Write-Host "  1. Open Task Manager (Ctrl+Shift+Esc)" -ForegroundColor White
-                                    Write-Host "  2. Find PowerShell process (PID: $lockedPID)" -ForegroundColor White
-                                    Write-Host "  3. Right-click -> End Task" -ForegroundColor White
-                                    Write-Host "  4. Or run as admin: taskkill /F /PID $lockedPID" -ForegroundColor White
-                                    Write-Host "" -ForegroundColor Red
+                                    if (-not $processKilled) {
+                                        Write-Log "  -> Trying WMIC method..." "Yellow"
+
+                                        try {
+                                            Write-Log "  -> Executing: wmic process where ProcessId=$lockedPID delete" "Gray"
+                                            $wmicResult = & wmic process where "ProcessId=$lockedPID" delete 2>&1
+                                            Write-Log "  -> WMIC output: $wmicResult" "Gray"
+                                            Write-Log "  -> WMIC exit code: $LASTEXITCODE" "Gray"
+
+                                            Start-Sleep -Milliseconds 500
+                                            $stillAlive = Get-Process -Id $lockedPID -ErrorAction SilentlyContinue
+                                            if (-not $stillAlive) {
+                                                $processKilled = $true
+                                                Write-Log "  -> [SUCCESS] Process killed with WMIC" "Green"
+                                                $killedCount++
+                                            } else {
+                                                Write-Log "  -> [FAIL] Process still alive after WMIC!" "Red"
+                                            }
+                                        } catch {
+                                            Write-Log "  -> [EXCEPTION] WMIC failed: $_" "Red"
+                                        }
+                                    }
+
+                                    if (-not $processKilled) {
+                                        Write-Log "" "Red"
+                                        Write-Log "======================================" "Red"
+                                        Write-Log " FAILED TO KILL PROCESS!" "Red"
+                                        Write-Log "======================================" "Red"
+                                        Write-Log "Process PID $lockedPID is still running" "Red"
+                                        Write-Log "Manual steps required:" "Yellow"
+                                        Write-Log "  1. Open Task Manager (Ctrl+Shift+Esc)" "White"
+                                        Write-Log "  2. Find PowerShell process (PID: $lockedPID)" "White"
+                                        Write-Log "  3. Right-click -> End Task" "White"
+                                        Write-Log "  4. Or run as admin: taskkill /F /PID $lockedPID" "White"
+                                        Write-Log "" "Red"
+                                    }
+                                } else {
+                                    Write-Log "  -> [MISMATCH] Process is NOT for this repository!" "Red"
+                                    Write-Log "  -> Expected: $repoPath" "Gray"
+                                    Write-Log "  -> Got: $cmdLine" "Gray"
+                                    Write-Log "  -> NOT killing process!" "Red"
                                 }
                             } else {
-                                Write-Host "ERROR: Process PID $lockedPID is NOT for task '$Name'" -ForegroundColor Red
-                                Write-Host "Expected repository: $repoPath" -ForegroundColor Gray
-                                Write-Host "Process command: $cmdLine" -ForegroundColor Gray
-                                Write-Host "NOT killing process - possible task conflict!" -ForegroundColor Red
+                                Write-Log "  -> [SKIP] Lock file contains non-sync process (PID: $lockedPID)" "Gray"
                             }
                         } else {
-                            Write-Host "Lock file contains non-sync process (PID: $lockedPID), skipping" -ForegroundColor Gray
+                            Write-Log "  -> [STALE] Process PID $lockedPID no longer exists" "Gray"
                         }
-                    } else {
-                        Write-Host "Process PID $lockedPID no longer exists (stale lock)" -ForegroundColor Gray
+
+                        # Clean up lock file
+                        Write-Log "[STEP 10] Cleaning up lock file..." "Cyan"
+                        if (Test-Path $lockFile) {
+                            Remove-Item $lockFile -Force -ErrorAction Stop
+                            Write-Log "  -> [OK] Lock file deleted" "Green"
+                        } else {
+                            Write-Log "  -> Lock file already gone" "Gray"
+                        }
+
+                    } catch {
+                        Write-Log "  -> [EXCEPTION] Failed to process lock file: $_" "Red"
+                        Write-Log "  -> Attempting to clean up anyway..." "Yellow"
+                        Remove-Item $lockFile -Force -ErrorAction SilentlyContinue
                     }
-
-                    # Clean up lock file
-                    Remove-Item $lockFile -Force -ErrorAction SilentlyContinue
-                    Write-Host "[OK] Cleaned up lock file for task '$Name'" -ForegroundColor Green
-
-                } catch {
-                    Write-Host "Warning: Failed to process lock file for '$Name': $_" -ForegroundColor Yellow
-                    # Try to clean up anyway
-                    Remove-Item $lockFile -Force -ErrorAction SilentlyContinue
+                } else {
+                    Write-Log "  -> [NOT FOUND] No lock file exists" "Gray"
                 }
-            } else {
-                Write-Host "No lock file found for task '$Name' - no process running" -ForegroundColor Gray
             }
 
-            if ($killedCount -eq 0) {
-                Write-Host "No running processes found" -ForegroundColor Gray
+            # ADDITIONAL: Search for ALL git-auto-push processes related to this repository
+            # This catches zombie processes that bypassed the lock mechanism
+            Write-Log "[STEP 11] Searching for ALL processes related to this repository..." "Cyan"
+            Write-Log "  -> Scanning all git-auto-push processes..." "Gray"
+
+            $allProcesses = Get-CimInstance Win32_Process | Where-Object {
+                $_.CommandLine -like '*git-auto-push*'
+            }
+
+            if ($allProcesses) {
+                Write-Log "  -> Found $($allProcesses.Count) total git-auto-push process(es)" "Gray"
+                $matchingProcesses = @()
+
+                foreach ($proc in $allProcesses) {
+                    if ($proc.CommandLine -like "*$repoPath*") {
+                        $matchingProcesses += $proc
+                    }
+                }
+
+                if ($matchingProcesses.Count -gt 0) {
+                    Write-Log "  -> [FOUND] $($matchingProcesses.Count) process(es) for this repository!" "Yellow"
+
+                    foreach ($proc in $matchingProcesses) {
+                        Write-Log "  -> Killing PID $($proc.ProcessId)..." "Yellow"
+                        try {
+                            Stop-Process -Id $proc.ProcessId -Force -ErrorAction Stop
+                            Write-Log "     [OK] Killed PID $($proc.ProcessId)" "Green"
+                            $killedCount++
+                        } catch {
+                            Write-Log "     [X] Failed to kill PID $($proc.ProcessId): $_" "Red"
+                        }
+                    }
+
+                    Write-Log "  -> Total processes killed: $killedCount" "Green"
+                } else {
+                    Write-Log "  -> [OK] No matching processes found" "Green"
+                }
             } else {
-                Write-Host "[OK] Stopped $killedCount process(es)" -ForegroundColor Green
+                Write-Log "  -> [OK] No git-auto-push processes running" "Green"
+            }
+
+            Write-Log "=== DEBUG LOG END ===" "Cyan"
+            Write-Log "" "White"
+
+            if ($killedCount -eq 0) {
+                Write-Log "[RESULT] No running processes found" "Gray"
+            } else {
+                Write-Log "[RESULT] Stopped $killedCount process(es)" "Green"
             }
         }
 
@@ -526,6 +664,7 @@ if ([string]::IsNullOrEmpty($Action)) {
         Write-Host ""
         Write-Host "========================================" -ForegroundColor Cyan
         Write-Host "  Git Auto Sync - Task Manager" -ForegroundColor Cyan
+        Write-Host "  Version: $SCRIPT_VERSION" -ForegroundColor Gray
         Write-Host "========================================" -ForegroundColor Cyan
         Write-Host ""
 

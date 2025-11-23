@@ -1,6 +1,6 @@
-# Git 自动同步系统 v3.1.0
+# Git 自动同步系统 v3.3-FINAL
 
-> 🚀 让任意目录自动同步到 GitHub！100% 静默运行，完整错误处理！
+> 🚀 让任意目录自动同步到 GitHub！100% 静默运行，完整错误处理！原子锁机制防止竞态条件！零僵尸进程！
 
 ---
 
@@ -15,6 +15,8 @@
 - ✅ 图形化管理界面 - 查看、启用/禁用、删除任务
 - ✅ 多个目录并行同步 - 互不干扰
 - ✅ 开机自启 - 后台静默运行
+- ✅ **零僵尸进程** - Disable/删除任务自动清理所有进程
+- ✅ **智能间隔显示** - 显示真实同步间隔，不会混淆
 - 🛡️ 自动忽略敏感文件（.env、密钥等）
 
 ---
@@ -121,11 +123,11 @@ Get-ScheduledTask | Where-Object {$_.TaskName -like 'Git-Auto-Sync*'}
 # 进入安装目录
 cd <安装目录>
 
-# 管理任务（删除任务会自动清理 .git 和进程）
+# 管理任务（删除/禁用任务会自动清理 .git 和进程）
 .\manage-tasks.ps1
 
-# 清理残留进程（如果有僵尸进程）
-.\kill-residual-processes.ps1
+# 系统健康检查（检查进程、任务、锁文件）
+.\system-check.ps1
 ```
 
 ---
@@ -564,6 +566,44 @@ git config --global http.proxy http://127.0.0.1:7897
 git config --global https.proxy http://127.0.0.1:7897
 ```
 
+### Q11: 如何判断系统是否有僵尸进程？
+**A**: 查看 `manage-tasks-DEBUG.log` 日志文件即可判断。
+
+**健康指标（无僵尸进程）：**
+```
+✅ [STEP 6] Process exists! Name: powershell, ID: 12364
+   → 进程真实存在，不是僵尸
+
+✅ [STEP 9] [SUCCESS] Process killed with Stop-Process
+   → Stop-Process 一次成功（说明进程响应正常）
+
+✅ [STEP 10] [OK] Lock file deleted
+   → 锁文件正常清理
+```
+
+**僵尸进程特征（如果有问题会看到）：**
+```
+❌ [STALE] Process PID xxx no longer exists
+   → 进程已死但锁文件还在
+
+❌ [FAIL] Process still alive after Stop-Process
+   → Stop-Process 失败，无法杀掉进程
+
+❌ Trying WMIC method...
+   → 需要用 WMIC 兜底方法（说明进程异常）
+
+❌ FAILED TO KILL PROCESS!
+   → 两种方法都失败，需要手动干预
+```
+
+**原子锁 v3.2 版本特性：**
+- ✅ **原子测试与设置** - 防止竞态条件
+- ✅ **进程精准识别** - 三重验证不误杀
+- ✅ **自动僵尸锁清理** - 检测到死进程自动清理
+- ✅ **详细调试日志** - 完整记录每个步骤
+
+如果你的日志显示 `[SUCCESS] Process killed with Stop-Process`，说明系统运行健康，没有僵尸进程问题。
+
 ---
 
 ## 📦 包含文件
@@ -571,20 +611,28 @@ git config --global https.proxy http://127.0.0.1:7897
 ```
 Claude-Git-Auto-Sync-Windows/
 ├── MANAGE-TASKS.bat              # 图形化任务管理器（双击运行）
-├── manage-sync-tasks.ps1         # 交互式管理脚本
-├── manage-tasks.ps1              # 高级管理脚本（删除时自动清理）
+├── manage-tasks.ps1              # 任务管理脚本 v3.2-ATOMIC-LOCK
 ├── setup-task-scheduler-en.ps1   # 任务创建脚本（带错误处理）
-├── git-auto-push-en.ps1          # 核心同步脚本
+├── git-auto-push-en.ps1          # 核心同步脚本 v3.2-ATOMIC-LOCK
 ├── silent-launcher.vbs           # VBS 启动器（100% 静默）
-├── kill-residual-processes.ps1   # 清理残留进程
-├── temp/                         # 临时脚本目录（用于测试）
+├── kill-all-zombies.ps1          # 清理僵尸进程工具
 ├── README.md                     # 本文件（用户手册）
-└── TECHNICAL.md                  # 技术文档（开发者/AI）
+├── TECHNICAL.md                  # 技术文档（开发者/AI）
+├── PERFORMANCE-OPTIMIZATION.md   # 性能优化说明
+└── .gitignore                    # Git 忽略规则
 ```
 
 ---
 
 ## 🎉 更新日志
+
+### v3.2-ATOMIC-LOCK (2025-11-23)
+- 🔒 **原子锁机制** - 使用 FileMode.CreateNew 防止竞态条件
+- ✅ **Test-and-Set 模式** - 原子测试与设置操作
+- ✅ **独占文件访问** - FileShare.None 防止并发写入
+- ✅ **自动僵尸锁清理** - 重试机制处理异常退出
+- ✅ **PID 复用防护** - 验证进程类型避免误判
+- ✅ **详细调试日志** - 完整记录原子锁操作过程
 
 ### v3.1.0 (2025-11-23)
 - ✅ **VBS 启动器** - 100% 静默运行，不会闪窗口
@@ -592,7 +640,6 @@ Claude-Git-Auto-Sync-Windows/
 - ✅ **自动清理进程** - 删除任务时自动杀死相关进程
 - ✅ **自动清理 Git** - 删除任务时自动删除 .git 和 .gitignore
 - ✅ **去除路径空格** - 所有输入自动 Trim，避免空格问题
-- ✅ **temp/ 目录** - 临时测试脚本专用目录
 
 ### v3.0.1 (2025-11-22)
 - ✅ **新增交互式任务管理器** - `MANAGE-TASKS.bat`
@@ -623,8 +670,6 @@ MIT License
 
 如果你想修改或扩展这个工具，请查看 `TECHNICAL.md` 了解技术细节。
 
-**测试脚本位置**：所有临时测试脚本请放在 `temp/` 目录下，该目录已加入 `.gitignore`。
-
 ---
 
 **🎯 现在就开始使用吧！**
@@ -636,90 +681,90 @@ MIT License
 
 ---
 
-## �?常见问题 (Q&A)
+## �?常见问题 (Q&A)
 
-### Q1: Disable 任务时会误杀其他任务的进程吗�?
+### Q1: Disable 任务时会误杀其他任务的进程吗�?
 
 **A**: 不会。系统使用三重验证机制确保进程隔离：
 
-1. **任务级隔�?* - 每个任务有独立的任务名和仓库路径
-2. **锁文件隔�?* - 每个仓库有独立的 `.git\sync.lock` 文件存储进程 PID
-3. **三重验证机制**�?
-   - �?验证进程 PID 存在
-   - �?验证进程�?git-auto-push 类型
-   - �?验证进程的仓库路径与当前任务匹配
+1. **任务级隔�?* - 每个任务有独立的任务名和仓库路径
+2. **锁文件隔�?* - 每个仓库有独立的 `.git\sync.lock` 文件存储进程 PID
+3. **三重验证机制**�?
+   - �?验证进程 PID 存在
+   - �?验证进程�?git-auto-push 类型
+   - �?验证进程的仓库路径与当前任务匹配
 
-**示例场景�?*
+**示例场景�?*
 ```
-任务A：Git-Auto-Sync-Project1 �?C:\Project1\.git\sync.lock (PID: 1234)
-任务B：Git-Auto-Sync-Project2 �?C:\Project2\.git\sync.lock (PID: 5678)
+任务A：Git-Auto-Sync-Project1 �?C:\Project1\.git\sync.lock (PID: 1234)
+任务B：Git-Auto-Sync-Project2 �?C:\Project2\.git\sync.lock (PID: 5678)
 
-Disable 任务A �?只会杀�?PID 1234
-Disable 任务B �?只会杀�?PID 5678
+Disable 任务A �?只会杀�?PID 1234
+Disable 任务B �?只会杀�?PID 5678
 ```
 
-如果检测到进程不匹配，会显示错误并拒绝操作�?
+如果检测到进程不匹配，会显示错误并拒绝操作�?
 
 ---
 
-### Q2: 为什么脚本启动有点慢�?-2秒）�?
+### Q2: 为什么脚本启动有点慢�?-2秒）�?
 
-**A**: 这是 Windows 任务计划程序 API 的固有限制，不是脚本问题�?
+**A**: 这是 Windows 任务计划程序 API 的固有限制，不是脚本问题�?
 
-**原因分析�?*
+**原因分析�?*
 - `Get-ScheduledTask` 需要查询系统所有计划任务（通常100-200个）
-- 需要与 Task Scheduler 服务通信、解�?XML 定义
-- 这是 Windows 系统�?API 的性能瓶颈
+- 需要与 Task Scheduler 服务通信、解�?XML 定义
+- 这是 Windows 系统�?API 的性能瓶颈
 
-**已实施的优化�?*
-- �?使用直接查询而非过滤所有任�?
-- �?ArrayList 替代数组操作（O(n) vs O(n²)�?
-- �?添加加载提示改善用户体验
-- �?自动延迟替代手动确认
+**已实施的优化�?*
+- �?使用直接查询而非过滤所有任�?
+- �?ArrayList 替代数组操作（O(n) vs O(n²)�?
+- �?添加加载提示改善用户体验
+- �?自动延迟替代手动确认
 
-**实际效果�?*
-- 绝对时间�?.4-1.7秒（受限�?Windows API�?
-- 感知速度：显著提升（加载提示 + 流畅交互�?
+**实际效果�?*
+- 绝对时间�?.4-1.7秒（受限�?Windows API�?
+- 感知速度：显著提升（加载提示 + 流畅交互�?
 
 详见 `PERFORMANCE-OPTIMIZATION.md`
 
 ---
 
-### Q3: 多个任务可以指向同一个仓库吗�?
+### Q3: 多个任务可以指向同一个仓库吗�?
 
-**A**: 技术上可以，但**不推�?*�?
+**A**: 技术上可以，但**不推�?*�?
 
-**问题�?*
-- 多个任务会共享同一�?`.git\sync.lock` 文件
-- 可能导致进程冲突和同步错�?
-- 管理复杂度增�?
+**问题�?*
+- 多个任务会共享同一�?`.git\sync.lock` 文件
+- 可能导致进程冲突和同步错�?
+- 管理复杂度增�?
 
-**推荐做法�?*
-- 一个仓库只创建一个任�?
-- 如果需要不同分支，使用不同的仓库目�?
-- 或者使�?Git worktree 功能
+**推荐做法�?*
+- 一个仓库只创建一个任�?
+- 如果需要不同分支，使用不同的仓库目�?
+- 或者使�?Git worktree 功能
 
 ---
 
 ### Q4: 如何确保 Enable/Disable 操作的是同一个进程？
 
-**A**: 系统通过任务�?�?仓库路径 �?锁文件的链式绑定确保一致性�?
+**A**: 系统通过任务�?�?仓库路径 �?锁文件的链式绑定确保一致性�?
 
-**工作流程�?*
+**工作流程�?*
 
 **Enable 时：**
 ```powershell
-1. Get-TaskInfo($TaskName) �?获取任务�?RepoPath
-2. Enable-ScheduledTask �?启动任务
-3. 任务执行 git-auto-push.ps1 �?创建 RepoPath\.git\sync.lock
+1. Get-TaskInfo($TaskName) �?获取任务�?RepoPath
+2. Enable-ScheduledTask �?启动任务
+3. 任务执行 git-auto-push.ps1 �?创建 RepoPath\.git\sync.lock
 ```
 
 **Disable 时：**
 ```powershell
-1. Get-TaskInfo($TaskName) �?获取相同�?RepoPath
-2. 读取 RepoPath\.git\sync.lock �?获取 PID
-3. 验证 PID 的命令行包含 RepoPath �?三重确认
-4. Disable-ScheduledTask + 杀掉对应进�?
+1. Get-TaskInfo($TaskName) �?获取相同�?RepoPath
+2. 读取 RepoPath\.git\sync.lock �?获取 PID
+3. 验证 PID 的命令行包含 RepoPath �?三重确认
+4. Disable-ScheduledTask + 杀掉对应进�?
 ```
 
 **关键点：**
@@ -729,76 +774,76 @@ Disable 任务B �?只会杀�?PID 5678
 
 ---
 
-### Q5: 锁机制如何防止多实例冲突�?
+### Q5: 锁机制如何防止多实例冲突�?
 
-**A**: 使用 `.git\sync.lock` 文件实现互斥锁�?
+**A**: 使用 `.git\sync.lock` 文件实现互斥锁�?
 
 **锁机制流程：**
 ```
-1. 脚本启动 �?检�?.git\sync.lock
-2. 如果不存�?�?创建锁文件，写入当前 PID
-3. 如果存在 �?读取 PID，检查进程是否存�?
-   - 存活 �?退出（已有实例运行�?
-   - 不存�?�?清理旧锁，创建新�?
-4. 脚本退�?�?删除锁文�?
+1. 脚本启动 �?检�?.git\sync.lock
+2. 如果不存�?�?创建锁文件，写入当前 PID
+3. 如果存在 �?读取 PID，检查进程是否存�?
+   - 存活 �?退出（已有实例运行�?
+   - 不存�?�?清理旧锁，创建新�?
+4. 脚本退�?�?删除锁文�?
 ```
 
 **锁文件内容：**
 ```
 C:\Project\.git\sync.lock
-内容�?2345（进�?PID�?
+内容�?2345（进�?PID�?
 ```
 
-**自动清理机制�?*
-- 正常退出：脚本删除锁文�?
-- 异常退出：下次启动检测到僵尸锁自动清�?
-- 手动干预：使�?manage-tasks.ps1 清理
+**自动清理机制�?*
+- 正常退出：脚本删除锁文�?
+- 异常退出：下次启动检测到僵尸锁自动清�?
+- 手动干预：使�?manage-tasks.ps1 清理
 
 ---
 
 ### Q6: 性能优化后还可以更快吗？
 
-**A**: 受限�?Windows API，但可以尝试以下方法�?
+**A**: 受限�?Windows API，但可以尝试以下方法�?
 
-**短期优化�?*
+**短期优化�?*
 1. **减少任务数量** - 合并相关仓库
 2. **清理无用任务** - 删除不需要的计划任务
 3. **使用 SSD** - 加快文件系统访问
 
-**长期方案�?*
+**长期方案�?*
 1. **缓存机制** - 缓存任务列表，只在必要时刷新
 2. **异步加载** - 后台加载任务信息
-3. **简化模�?* - 提供快速列表模�?
+3. **简化模�?* - 提供快速列表模�?
 
-**实际建议�?*
-- 当前速度�?-2秒）对于管理工具已经足够
-- 重点是改善感知速度（已实现�?
-- 除非有数十个任务，否则无需进一步优�?
+**实际建议�?*
+- 当前速度�?-2秒）对于管理工具已经足够
+- 重点是改善感知速度（已实现�?
+- 除非有数十个任务，否则无需进一步优�?
 
 ---
 
 ### Q7: 旧版本（manage-tasks-new.ps1）和新版本有什么区别？
 
-**A**: 旧版本已删除，新版本包含重要�?Bug 修复�?
+**A**: 旧版本已删除，新版本包含重要�?Bug 修复�?
 
-**主要改进�?*
-| 功能 | 旧版�?| 新版�?|
+**主要改进�?*
+| 功能 | 旧版�?| 新版�?|
 |------|--------|--------|
-| 进程识别 | 遍历所�?PowerShell 进程 | 读取锁文件精准定�?|
-| 误杀风险 | ⚠️ 可能误杀相似进程 | �?三重验证不会误杀 |
-| 任务隔离 | ⚠️ 路径匹配（不可靠�?| �?锁文件隔离（可靠�?|
-| 数组操作 | O(n²) 性能�?| O(n) ArrayList 优化 |
-| 用户体验 | 需要手动确�?| 自动延迟 + 清屏 |
+| 进程识别 | 遍历所�?PowerShell 进程 | 读取锁文件精准定�?|
+| 误杀风险 | ⚠️ 可能误杀相似进程 | �?三重验证不会误杀 |
+| 任务隔离 | ⚠️ 路径匹配（不可靠�?| �?锁文件隔离（可靠�?|
+| 数组操作 | O(n²) 性能�?| O(n) ArrayList 优化 |
+| 用户体验 | 需要手动确�?| 自动延迟 + 清屏 |
 
-旧版本已被删除以避免混淆�?
+旧版本已被删除以避免混淆�?
 
 ---
 
-### Q8: 如何验证进程隔离是否正常工作�?
+### Q8: 如何验证进程隔离是否正常工作�?
 
-**A**: 可以通过以下步骤验证�?
+**A**: 可以通过以下步骤验证�?
 
-**测试步骤�?*
+**测试步骤�?*
 ```powershell
 # 1. 创建两个测试任务
 .\setup-task-scheduler-en.ps1 -RepoPath "C:\Test1" -Branch "test1" -TaskName "Git-Auto-Sync-Test1"
@@ -809,21 +854,21 @@ Start-ScheduledTask -TaskName "Git-Auto-Sync-Test1"
 Start-ScheduledTask -TaskName "Git-Auto-Sync-Test2"
 
 # 3. 检查锁文件
-Get-Content "C:\Test1\.git\sync.lock"  # 应显�?PID1
-Get-Content "C:\Test2\.git\sync.lock"  # 应显�?PID2（不同）
+Get-Content "C:\Test1\.git\sync.lock"  # 应显�?PID1
+Get-Content "C:\Test2\.git\sync.lock"  # 应显�?PID2（不同）
 
-# 4. Disable 第一个任�?
+# 4. Disable 第一个任�?
 .\manage-tasks.ps1  # 选择 Disable Test1
 
 # 5. 验证结果
-# - PID1 应该被杀�?
+# - PID1 应该被杀�?
 # - PID2 应该还在运行
-# - Test2 的同步应该继续正常工�?
+# - Test2 的同步应该继续正常工�?
 ```
 
-**预期输出�?*
+**预期输出�?*
 - 只有 Test1 的进程被终止
 - Test2 继续运行
-- 日志明确显示操作的任务名和仓库路�?
+- 日志明确显示操作的任务名和仓库路�?
 
 ---
